@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#101820" />
   <meta name="description" content="GTA Earth — a real-world open-world exploration game." />
-  <!-- World update: procedural OSM building facade patterns, global Terrarium DEM terrain, terrain-following player height, closer third-person camera, swept building collision, business-only interactions and day/night lighting. -->
+  <!-- World update: Esri World Imagery aerial basemap, OSM vector roads/labels/3D buildings, procedural facade patterns, global Terrarium DEM, close GTA-style camera, swept building collision, business-only interactions and day/night lighting. -->
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>GTA Earth — Real World Sandbox</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%23b8f34a%22%2F%3E%3Cpath%20d%3D%22M16%2017h32v7H24v16h16v-6h-9v-7h17v20H16z%22%20fill%3D%22%23101820%22%2F%3E%3Ccircle%20cx%3D%2248%22%20cy%3D%2216%22%20r%3D%224%22%20fill%3D%22%23101820%22%2F%3E%3C%2Fsvg%3E" type="image/svg+xml" />
@@ -288,6 +288,9 @@ body.game-started #map canvas { cursor: crosshair; }
 body.pointer-locked #map canvas { cursor: none; }
 body.vehicle-transition .bottom-hud { opacity: .78; }
 
+
+.map-attribution { max-width: min(720px, calc(100vw - 370px)); line-height: 1.45; }
+@media (max-width: 900px) { .map-attribution { left: 12px; bottom: 88px; max-width: calc(100vw - 24px); font-size: 6px; } }
 </style>
   <script type="importmap">
     {
@@ -368,7 +371,7 @@ body.vehicle-transition .bottom-hud { opacity: .78; }
     <section class="bottom-hud glass">
       <div class="hud-location"><span class="pin-icon">⌖</span><div><strong id="location-readout">WORLD LOCATION</strong><small id="coordinates-readout">—</small></div></div>
       <div class="hud-speed"><span id="speed-value">0</span><small>KM/H</small></div>
-      <div class="movement-status"><strong id="movement-state">IDLE</strong><small id="interaction-prompt">CLICK MAP TO LOOK · MOUSE WHEEL TO ZOOM</small></div>
+      <div class="movement-status"><strong id="movement-state">IDLE</strong><small id="interaction-prompt">CLICK TO CAPTURE MOUSE · WHEEL TO ADJUST CAMERA DISTANCE</small></div>
       <div class="hud-controls"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><i></i><kbd>SHIFT</kbd><span>SPRINT</span><i></i><kbd>SPACE</kbd><span>JUMP</span><i></i><kbd>C</kbd><span>CROUCH</span><i></i><kbd>E</kbd><span>INTERACT</span></div>
       <button class="hud-button" id="garage-button">GARAGE <span>↗</span></button>
       <button class="hud-button" id="inventory-button">BAG <span>▣</span></button>
@@ -406,7 +409,7 @@ body.vehicle-transition .bottom-hud { opacity: .78; }
       </div>
     </section>
 
-    <div class="map-attribution">© OpenStreetMap contributors · Map tiles by OpenFreeMap · MapLibre</div>
+    <div class="map-attribution">Imagery © Esri, Maxar, Earthstar Geographics & GIS User Community · Map data © OpenStreetMap contributors · OpenFreeMap · MapLibre</div>
   </main>
   <script type="module">
 import * as maplibregl from "maplibre-gl";
@@ -727,8 +730,8 @@ class CharacterController {
     this.cameraYaw = 0;
     this.cameraPitch = 0.06;
     // Tighter over-the-shoulder framing. Wheel zoom can still pull back when needed.
-    this.cameraDistance = 4.65;
-    this.cameraHeight = 2.55;
+    this.cameraDistance = 2.65;
+    this.cameraHeight = 2.15;
     this.groundElevation = 0;
     this.hasGroundSample = false;
     this.groundSampleElapsed = 0;
@@ -925,7 +928,7 @@ class CharacterController {
   }
 
   adjustCameraDistance(amount) {
-    this.cameraDistance = clamp(this.cameraDistance + amount, 2.8, 9.0);
+    this.cameraDistance = clamp(this.cameraDistance + amount, 1.65, 6.5);
   }
 
   setCameraPitch(amount) {
@@ -947,9 +950,9 @@ class CharacterController {
     if (!this.map || !this.map.isStyleLoaded?.() || !this.map.calculateCameraOptionsFromTo) return;
     this.cameraElapsed += delta;
 
-    const drivingOffset = this.isDriving ? 1.05 : 0;
+    const drivingOffset = this.isDriving ? 0.75 : 0;
     const horizontalDistance = (this.cameraDistance + drivingOffset) * Math.cos(this.cameraPitch);
-    const desiredHeight = clamp(2.35 + this.cameraPitch * 3.6 + (this.isDriving ? 0.55 : 0), 1.45, 4.25);
+    const desiredHeight = clamp(this.cameraHeight + this.cameraPitch * 2.2 + (this.isDriving ? 0.35 : 0), 1.55, 3.35);
     const forwardEast = Math.sin(this.cameraYaw);
     const forwardNorth = Math.cos(this.cameraYaw);
     // Run the more expensive rendered-building query at 10 Hz, while keeping
@@ -995,7 +998,7 @@ class CharacterController {
         [this.cameraPose.lon, this.cameraPose.lat],
         this.cameraPose.altitude,
         [this.location.lon, this.location.lat],
-        this.groundElevation + this.verticalOffset + 1.05
+        this.groundElevation + this.verticalOffset + (this.isDriving ? 1.0 : 1.18)
       );
       if (cameraOptions) this.map.jumpTo(cameraOptions);
     } catch (error) {
@@ -1003,7 +1006,7 @@ class CharacterController {
         center: [this.location.lon, this.location.lat],
         bearing: THREE.MathUtils.radToDeg(this.cameraYaw),
         pitch: 58,
-        zoom: 18.4
+        zoom: 20.4
       });
     }
   }
@@ -1448,6 +1451,7 @@ let gameMinutes = 8 * 60;
 let weather = "clear";
 let isNight = false;
 let mapStyle = "liberty";
+let mapVisualMode = "satellite";
 let selectedPlace = null;
 let lastActivityScan = null;
 let autosaveAccumulator = 0;
@@ -1561,12 +1565,12 @@ function initMap() {
     container: "map",
     style: `https://tiles.openfreemap.org/styles/${mapStyle}`,
     center: [currentLocation.lon, currentLocation.lat],
-    zoom: 16.7,
-    pitch: 58,
+    zoom: 18.2,
+    pitch: 64,
     bearing: 0,
     maxPitch: 78,
     minZoom: 2,
-    maxZoom: 19.5,
+    maxZoom: 22.0,
     cooperativeGestures: true,
     attributionControl: { compact: true }
   });
@@ -1574,11 +1578,12 @@ function initMap() {
     mapLoaded = true;
     addTerrain();
     add3DBuildings();
+    if (mapVisualMode === "satellite") applySatelliteImagery();
     applyMapAtmosphere();
     attachCharacterLayer();
     if (state.mission?.target) drawMissionMarker();
     map.resize();
-    map.easeTo({ center: [currentLocation.lon, currentLocation.lat], zoom: 18.0, pitch: 66, duration: 850 });
+    map.easeTo({ center: [currentLocation.lon, currentLocation.lat], zoom: 19.8, pitch: 69, duration: 850 });
   });
   map.on("click", (event) => {
     // The same map-pin picker is used for first launch and Change Starting Location.
@@ -1659,36 +1664,36 @@ function addBuildingFacadeImages() {
   for (const variant of variants) {
     if (map.hasImage(variant.id)) continue;
     const canvas = document.createElement("canvas");
-    canvas.width = 64;
-    canvas.height = 128;
+    canvas.width = 128;
+    canvas.height = 256;
     const ctx = canvas.getContext("2d");
     if (!ctx) continue;
     ctx.fillStyle = variant.wall;
-    ctx.fillRect(0, 0, 64, 128);
+    ctx.fillRect(0, 0, 128, 256);
     // Procedural, seamless façade texture: window bays, lintels and subtle material joints.
     if (variant.style === "brick") {
       ctx.strokeStyle = "rgba(36,28,25,.22)";
       ctx.lineWidth = 1;
-      for (let y = 0; y <= 128; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(64, y); ctx.stroke(); }
-      for (let y = 6; y < 128; y += 12) {
-        for (let x = (y % 24 ? 0 : 8); x < 64; x += 16) {
+      for (let y = 0; y <= 256; y += 12) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke(); }
+      for (let y = 6; y < 256; y += 12) {
+        for (let x = (y % 24 ? 0 : 8); x < 128; x += 16) {
           ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); ctx.stroke();
         }
       }
     } else if (variant.style === "metal") {
       ctx.strokeStyle = "rgba(235,241,235,.2)";
       ctx.lineWidth = 2;
-      for (let x = 0; x <= 64; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke(); }
+      for (let x = 0; x <= 128; x += 16) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
       ctx.strokeStyle = "rgba(20,30,34,.18)";
-      for (let y = 0; y <= 128; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(64, y); ctx.stroke(); }
+      for (let y = 0; y <= 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke(); }
     } else {
       ctx.strokeStyle = "rgba(255,255,255,.12)";
-      for (let y = 0; y <= 128; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(64, y); ctx.stroke(); }
+      for (let y = 0; y <= 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y); ctx.stroke(); }
     }
-    const cols = variant.style === "glass" ? [5, 34] : [8, 37];
-    const windowWidth = variant.style === "glass" ? 25 : 18;
-    const windowHeight = variant.style === "glass" ? 25 : 21;
-    for (let y = 8; y < 128; y += 32) {
+    const cols = variant.style === "glass" ? [10, 68] : [16, 74];
+    const windowWidth = variant.style === "glass" ? 46 : 34;
+    const windowHeight = variant.style === "glass" ? 48 : 42;
+    for (let y = 16; y < 256; y += 64) {
       for (const x of cols) {
         ctx.fillStyle = "rgba(16,25,31,.52)";
         ctx.fillRect(x - 2, y - 2, windowWidth + 4, windowHeight + 5);
@@ -1704,7 +1709,7 @@ function addBuildingFacadeImages() {
         }
       }
     }
-    try { map.addImage(variant.id, ctx.getImageData(0, 0, 64, 128), { pixelRatio: 2 }); }
+    try { map.addImage(variant.id, ctx.getImageData(0, 0, 128, 256), { pixelRatio: 2 }); }
     catch (error) { console.debug("Facade texture could not be registered:", error); }
   }
 }
@@ -1745,10 +1750,11 @@ function add3DBuildings() {
     ];
     // Prefer mapped material tags when present; otherwise infer a restrained
     // architectural palette from the OSM building-use tag.
-    const patternExpression = ["match", ["coalesce", ["get", "building:material"], ["get", "building"]],
-      ["glass", "glass_wall", "curtain_wall", "office", "commercial", "retail", "hotel"], "gta-facade-glass",
-      ["metal", "steel", "sheet", "industrial", "warehouse", "factory"], "gta-facade-metal",
-      ["brick", "stone", "house", "detached", "residential", "apartments", "terrace", "semidetached_house"], "gta-facade-brick",
+    const buildingMaterial = ["coalesce", ["get", "building:material"], ["get", "building"], "unknown"];
+    const patternExpression = ["case",
+      ["in", buildingMaterial, ["literal", ["glass", "glass_wall", "curtain_wall", "office", "commercial", "retail", "hotel"]]], "gta-facade-glass",
+      ["in", buildingMaterial, ["literal", ["metal", "steel", "sheet", "industrial", "warehouse", "factory"]]], "gta-facade-metal",
+      ["in", buildingMaterial, ["literal", ["brick", "stone", "house", "detached", "residential", "apartments", "terrace", "semidetached_house"]]], "gta-facade-brick",
       "gta-facade-concrete"
     ];
     try {
@@ -1806,9 +1812,9 @@ function startAt(location) {
   }
   characterController?.setLocation(currentLocation);
   if (map) {
-    const cameraTarget = { center: [currentLocation.lon, currentLocation.lat], zoom: 18.0, pitch: 66, duration: 1100 };
+    const cameraTarget = { center: [currentLocation.lon, currentLocation.lat], zoom: 20.0, pitch: 70, duration: 1100 };
     if (mapLoaded && map.isStyleLoaded?.()) map.flyTo(cameraTarget);
-    else map.jumpTo({ center: cameraTarget.center, zoom: 17.5, pitch: 64 });
+    else map.jumpTo({ center: cameraTarget.center, zoom: 19.2, pitch: 68 });
   }
   cameraFollowAt = Date.now() + 1450;
   if (state.mission && distanceMeters(currentLocation.lat, currentLocation.lon, state.mission.target.lat, state.mission.target.lon) > 200000) {
@@ -2508,15 +2514,82 @@ function toggleWeather() {
   toast(weather === "rain" ? "Rain effect enabled." : "Weather cleared.");
 }
 
+function applySatelliteImagery() {
+  if (!map || !map.isStyleLoaded?.()) return;
+  const sourceId = "gta-earth-world-imagery";
+  const layerId = "gta-earth-satellite-imagery";
+  try {
+    if (!map.getSource(sourceId)) {
+      map.addSource(sourceId, {
+        type: "raster",
+        tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+        tileSize: 256,
+        minzoom: 0,
+        maxzoom: 19,
+        attribution: "Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+      });
+    }
+    if (!map.getLayer(layerId)) {
+      const firstLayerId = map.getStyle()?.layers?.[0]?.id;
+      map.addLayer({
+        id: layerId,
+        type: "raster",
+        source: sourceId,
+        minzoom: 0,
+        maxzoom: 22,
+        paint: {
+          "raster-opacity": 1,
+          "raster-resampling": "linear",
+          "raster-fade-duration": 180
+        }
+      }, firstLayerId);
+    }
+
+    // Keep road/boundary linework and labels over the aerial photo. Hide opaque
+    // vector land-cover fills so they cannot paint over the satellite image.
+    for (const layer of map.getStyle()?.layers || []) {
+      if (layer.id === layerId || layer.id === "earth-3d-buildings" || layer.type === "symbol" || layer.type === "line" || layer.type === "custom") continue;
+      const visibleType = layer.type === "fill-extrusion" ? "none" : "none";
+      try { map.setLayoutProperty(layer.id, "visibility", visibleType); } catch { /* Some style layers do not expose visibility. */ }
+    }
+    const button = document.getElementById("map-style-button");
+    if (button) { button.title = "Switch to street map"; const label = button.querySelector("small"); if (label) label.textContent = "SATELLITE"; }
+    const attribution = document.querySelector(".map-attribution");
+    if (attribution) attribution.textContent = "Imagery © Esri, Maxar, Earthstar Geographics & GIS User Community · Map data © OpenStreetMap contributors";
+  } catch (error) {
+    console.error("Satellite imagery could not be enabled:", error);
+    toast("Satellite imagery could not load. Check your connection; the street map is still available.", "error");
+  }
+}
+
 function toggleMapStyle() {
-  mapStyle = mapStyle === "liberty" ? "positron" : "liberty";
+  if (!map) return;
   const center = map.getCenter();
-  const zoom = map.getZoom();
+  const zoom = Math.min(22, map.getZoom());
   const pitch = map.getPitch();
+  if (mapVisualMode === "satellite") {
+    mapVisualMode = "liberty";
+    mapStyle = "liberty";
+  } else if (mapVisualMode === "liberty") {
+    mapVisualMode = "positron";
+    mapStyle = "positron";
+  } else {
+    mapVisualMode = "satellite";
+    mapStyle = "liberty";
+  }
   map.setStyle(`https://tiles.openfreemap.org/styles/${mapStyle}`);
   map.once("style.load", () => {
     addTerrain();
     add3DBuildings();
+    if (mapVisualMode === "satellite") {
+      applySatelliteImagery();
+    } else {
+      const button = document.getElementById("map-style-button");
+      const nextMode = mapVisualMode === "liberty" ? "positron" : "satellite";
+      if (button) { button.title = `Switch to ${nextMode === "satellite" ? "satellite imagery" : `${nextMode} map`}`; const label = button.querySelector("small"); if (label) label.textContent = mapVisualMode.toUpperCase(); }
+      const attribution = document.querySelector(".map-attribution");
+      if (attribution) attribution.textContent = `Map data © OpenStreetMap contributors · Tiles by OpenFreeMap (${mapVisualMode}) · MapLibre · Elevation: AWS Terrarium`;
+    }
     applyMapAtmosphere();
     attachCharacterLayer();
     map.jumpTo({ center, zoom, pitch });
