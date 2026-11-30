@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10151d">
+<title>GTA EARTH — Open World</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+  }
+}
+</script>
+<style>
+:root{--bg:#0b1017;--panel:#121a25;--panel2:#182333;--line:#2b3b50;--text:#f3f6fb;--muted:#9baabd;--accent:#b8f35b;--accent2:#69d9c5;--danger:#ff6b70;--gold:#f5c96b}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);background:#202d3d;color:var(--text);padding:10px 14px;border-radius:10px;transition:.16s ease}button:hover{border-color:var(--accent);transform:translateY(-1px)}button:disabled{opacity:.45;cursor:not-allowed;transform:none}.primary{background:var(--accent);color:#15200b;border-color:var(--accent);font-weight:800}.quiet{background:transparent}.danger{border-color:#7b3943;color:#ffb5b8}.small{font-size:12px;padding:7px 10px}.muted{color:var(--muted)}.hidden{display:none!important}
+#app{position:relative;width:100%;height:100%;isolation:isolate}#gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#66796a;image-rendering:pixelated;image-rendering:crisp-edges}#vignette{pointer-events:none;position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 45%,rgba(4,8,13,.5) 100%);z-index:2}
+#mainMenu{position:absolute;inset:0;z-index:10;display:flex;align-items:center;padding:clamp(20px,5vw,72px);background:linear-gradient(90deg,rgba(4,8,13,.94) 0%,rgba(4,8,13,.76) 42%,rgba(4,8,13,.08) 100%),linear-gradient(0deg,rgba(5,10,16,.35),transparent 45%)}.menuContent{width:min(510px,100%)}.eyebrow{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);font-weight:800}.logo{font-size:clamp(48px,8vw,92px);font-weight:1000;line-height:.86;letter-spacing:-.075em;margin:14px 0 10px;text-shadow:0 10px 40px #000}.logo span{color:var(--accent)}.subtitle{color:#c5d0db;max-width:390px;line-height:1.55;margin:18px 0 28px}.menuButtons{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:420px}.menuButtons button:first-child{grid-column:1/-1;padding:15px}.menuFoot{font-size:11px;color:#92a0b1;margin-top:24px;line-height:1.6}.accountBadge{margin-top:18px;display:inline-flex;align-items:center;gap:8px;border:1px solid #53617480;background:#0d1520b8;padding:8px 11px;border-radius:999px;font-size:12px;color:#dce7f3}
+#hud{position:absolute;inset:0;z-index:5;pointer-events:none}.hudCard{pointer-events:auto;background:rgba(10,16,24,.84);border:1px solid #53647a68;backdrop-filter:blur(12px);border-radius:12px;box-shadow:0 8px 28px #0004}.topLeft{position:absolute;top:15px;left:15px;padding:10px 13px;min-width:170px}.cash{font-size:23px;font-weight:900;letter-spacing:-.04em;color:var(--accent)}.bank{font-size:11px;color:#aab6c5;margin-top:1px}.locationLine{font-size:11px;color:#d4dce6;margin-top:8px;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topRight{position:absolute;top:15px;right:15px;display:flex;gap:8px;align-items:flex-start}.wanted{padding:9px 12px;font-weight:900;letter-spacing:3px;color:#536174}.wanted .lit{color:#ff6b70;text-shadow:0 0 12px #ff4753}.hudButtons{display:flex;gap:6px}.hudButtons button{font-size:11px;padding:9px 10px;background:rgba(10,16,24,.88)}.bottomLeft{position:absolute;bottom:18px;left:18px;padding:10px 12px;min-width:170px}.conditionLabel{display:flex;justify-content:space-between;font-size:11px;color:#d4dce6}.bar{height:6px;background:#344356;border-radius:9px;overflow:hidden;margin-top:6px}.bar>i{display:block;height:100%;width:100%;background:var(--accent);border-radius:9px}.missionHint{font-size:11px;color:#d5dfeb;margin-top:8px;max-width:230px}.bottomRight{position:absolute;right:16px;bottom:16px;width:172px;height:140px;overflow:hidden;border-radius:14px;border:1px solid #78899c80;background:rgba(10,16,24,.8);pointer-events:none}.bottomRight canvas{width:100%;height:100%;display:block}.miniLabel{position:absolute;top:6px;left:8px;font-size:9px;color:#d8e2ee;text-transform:uppercase;letter-spacing:.13em;text-shadow:0 1px 4px #000}.helpLine{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);padding:8px 12px;font-size:11px;color:#e0e8f2;white-space:nowrap;max-width:75vw;overflow:hidden;text-overflow:ellipsis}
+#loading{position:absolute;inset:0;z-index:30;background:#090f17ed;display:flex;align-items:center;justify-content:center;text-align:center}.loadBox{width:min(410px,88vw)}.spinner{width:36px;height:36px;border:3px solid #344357;border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 18px}@keyframes spin{to{transform:rotate(360deg)}}.loadTitle{font-weight:900;font-size:23px}.loadText{color:var(--muted);font-size:13px;line-height:1.5;margin-top:8px}
+.modalShade{position:absolute;inset:0;z-index:20;background:rgba(3,7,12,.76);backdrop-filter:blur(9px);display:flex;align-items:center;justify-content:center;padding:16px}.modal{width:min(640px,100%);max-height:min(88vh,850px);overflow:auto;background:linear-gradient(160deg,#182434,#101722);border:1px solid #50627a70;border-radius:18px;box-shadow:0 24px 90px #0009;padding:22px}.modal.wide{width:min(1000px,100%)}.modal h2{margin:0 0 8px;font-size:23px;letter-spacing:-.04em}.modal p{color:var(--muted);font-size:13px;line-height:1.5}.modalHeader{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.closeBtn{width:34px;height:34px;padding:0;border-radius:9px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#aebccd;font-weight:800}.field input,.field select{background:#0d1520;border:1px solid #35465b;color:var(--text);padding:11px 12px;border-radius:9px;outline:none;min-width:0}.field input:focus,.field select:focus{border-color:var(--accent)}.formGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.actionRow{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.listGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:14px}.infoTile{background:#0e1722;border:1px solid #2d4055;border-radius:12px;padding:12px}.infoTile strong{display:block;font-size:14px}.infoTile span{font-size:11px;color:var(--muted)}.itemRow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid #2a394b}.itemRow:last-child{border:0}.itemMeta{font-size:11px;color:var(--muted);margin-top:3px}.tag{display:inline-block;padding:4px 7px;border-radius:6px;font-size:10px;background:#26374b;color:#d9e5f3}.notice{font-size:12px;padding:10px 12px;background:#172b2b;border:1px solid #32615b;color:#b9f2d9;border-radius:10px;margin-top:12px}.warning{background:#32251a;border-color:#77572a;color:#f4d59d}.error{background:#321e25;border-color:#71404b;color:#ffc3c8}
+#mapCanvas{height:min(58vh,520px);min-height:330px;border-radius:12px;border:1px solid #42556a;overflow:hidden;z-index:1}.mapSearch{display:flex;gap:8px;margin:12px 0}.mapSearch input{flex:1;background:#0d1520;border:1px solid #35465b;color:white;border-radius:9px;padding:10px;min-width:0}.searchResults{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.searchResults button{font-size:11px;text-align:left}.leaflet-container{background:#d5dfda}.leaflet-control-attribution{font-size:9px!important}.mapNote{font-size:11px;color:#aebccd;margin-top:8px}
+#osmCredit{position:absolute;z-index:6;right:198px;bottom:20px;max-width:38vw;text-align:right;line-height:1.25;font-size:9px;color:#dbe4e9;background:#101820b8;padding:5px 7px;border-radius:6px;pointer-events:none}#toast{position:absolute;z-index:50;top:88px;left:50%;transform:translateX(-50%);background:#0d1722ef;border:1px solid #50627a;border-radius:999px;padding:10px 16px;font-size:12px;box-shadow:0 8px 30px #0008;max-width:90vw;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s}#toast.show{opacity:1}
+#businessPanel{position:absolute;z-index:15;right:16px;top:50%;transform:translateY(-50%);width:min(320px,calc(100vw - 32px));background:#101a27ed;border:1px solid #53657a;border-radius:16px;padding:16px;box-shadow:0 18px 55px #0008}#businessPanel h3{margin:0 0 5px}.businessType{font-size:11px;color:var(--accent);text-transform:uppercase;letter-spacing:.1em}
+#mobileControls{display:none;position:absolute;z-index:6;bottom:18px;left:50%;transform:translateX(-50%);gap:8px;pointer-events:auto}#mobileControls button{width:48px;height:48px;border-radius:50%;background:#101a27cc}
+@media(max-width:700px){#osmCredit{right:132px;bottom:15px;max-width:42vw;font-size:8px}#mainMenu{align-items:flex-end;padding:22px;background:linear-gradient(0deg,rgba(4,8,13,.96),rgba(4,8,13,.58) 65%,rgba(4,8,13,.1))}.menuContent{padding-bottom:20px}.logo{font-size:58px}.subtitle{font-size:13px;margin:13px 0 20px}.menuButtons{max-width:none}.topLeft{top:9px;left:9px;padding:8px 10px;min-width:140px}.cash{font-size:19px}.topRight{top:9px;right:9px;gap:4px;flex-direction:column;align-items:flex-end}.hudButtons button{padding:7px;font-size:10px}.bottomLeft{left:9px;bottom:9px;min-width:145px}.bottomRight{right:9px;bottom:9px;width:116px;height:104px}.helpLine{bottom:122px;font-size:10px}.modal{padding:17px}.formGrid,.listGrid{grid-template-columns:1fr}.modalShade{padding:8px}#mapCanvas{min-height:280px;height:43vh}#businessPanel{top:auto;bottom:12px;right:8px;transform:none;width:calc(100vw - 16px)}#mobileControls{display:flex}}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gameCanvas"></canvas><div id="vignette"></div>
+  <div id="mainMenu">
+    <div class="menuContent">
+      <div class="eyebrow">A living world · Your world</div>
+      <div class="logo">GTA <span>EARTH</span></div>
+      <div class="subtitle">Drop a pin anywhere on Earth. Explore real streets, meet the locals, find businesses, collect rewards and build your own little corner of the planet.</div>
+      <div class="menuButtons">
+        <button class="primary" id="newGameBtn">NEW GAME <span aria-hidden="true">→</span></button>
+        <button id="continueBtn">CONTINUE</button>
+        <button id="characterBtn">CHARACTER</button>
+        <button id="settingsBtn">SETTINGS</button>
+        <button id="accountBtn">ACCOUNT</button>
+        <button id="creditsBtn">CREDITS</button>
+      </div>
+      <div class="accountBadge"><span id="accountDot">●</span><span id="accountStatus">Offline mode available</span></div>
+      <div class="menuFoot">Pixel-art aerial world · Esri satellite imagery · OpenStreetMap data · Three.js<br>Map data and live services may be unavailable in some regions.</div>
+    </div>
+  </div>
+  <div id="hud" class="hidden">
+    <div class="hudCard topLeft"><div class="cash" id="cashText">$1,200</div><div class="bank" id="bankText">BANK $4,500</div><div class="locationLine" id="locationText">Loading location…</div></div>
+    <div class="topRight"><div class="hudCard wanted" id="wantedText">HEAT <span id="wantedStars">☆☆☆☆☆</span></div><div class="hudButtons"><button id="phoneBtn">TAB · PHONE</button><button id="pauseBtn">Ⅱ</button></div></div>
+    <div class="hudCard bottomLeft"><div class="conditionLabel"><span>CONDITION</span><span id="healthText">100%</span></div><div class="bar"><i id="healthBar"></i></div><div class="missionHint" id="missionHint">Explore your new neighbourhood.</div></div>
+    <div class="bottomRight"><div class="miniLabel">LOCAL AREA</div><canvas id="miniMap" width="344" height="280"></canvas></div><div id="osmCredit">Satellite imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community · OpenStreetMap contributors · ODbL</div>
+    <div class="hudCard helpLine" id="helpLine">WASD move · SHIFT run · E enter/collect · F enter/take car · I inventory · M map · TAB phone · ESC pause</div>
+  </div>
+  <div id="mobileControls"><button id="mobileInteract">E</button><button id="mobileVehicle">F</button><button id="mobileSprint">RUN</button></div>
+  <div id="loading" class="hidden"><div class="loadBox"><div class="spinner"></div><div class="loadTitle" id="loadingTitle">Building your world</div><div class="loadText" id="loadingText">Fetching nearby streets and buildings…</div></div></div>
+  <div id="modalShade" class="modalShade hidden"><div id="modalBox" class="modal"></div></div>
+  <div id="businessPanel" class="hidden"></div>
+  <div id="toast"></div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script type="module">
+import * as THREE from 'three';
+
+// -----------------------------------------------------------------------------
+// 1. CONFIGURATION + FIREBASE
+// -----------------------------------------------------------------------------
+const firebaseConfig = {
+  apiKey: 'AIzaSyBEVxKmF4tRBBnnEXr1TI2YURoKs46F2BM',
+  authDomain: 'gta-earth-fb.firebaseapp.com',
+  projectId: 'gta-earth-fb',
+  storageBucket: 'gta-earth-fb.firebasestorage.app',
+  messagingSenderId: '377860822759',
+  appId: '1:377860822759:web:712fb696f0d2471c1df442'
+};
+const CONFIG = {
+  overpass: 'https://overpass-api.de/api/interpreter',
+  nominatim: 'https://nominatim.openstreetmap.org',
+  chunkRadius: 0.0030,
+  chunkRefreshMetres: 470,
+  autosaveMs: 30000,
+  maxNPCs: 26,
+  maxTraffic: 12,
+  startingLocation: { lat: -36.8485, lon: 174.7633, label: 'Auckland, New Zealand' }
+};
+let auth = null, db = null, currentUser = null, firebaseReady = false;
+let createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged;
+let doc, getDoc, setDoc, serverTimestamp;
+try {
+  // Firebase loads separately so a blocked Firebase CDN does not prevent offline play.
+  const [appModule, authModule, firestoreModule] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js')
+  ]);
+  const app = appModule.initializeApp(firebaseConfig);
+  auth = authModule.getAuth(app); db = firestoreModule.getFirestore(app);
+  createUserWithEmailAndPassword = authModule.createUserWithEmailAndPassword;
+  signInWithEmailAndPassword = authModule.signInWithEmailAndPassword;
+  signOut = authModule.signOut; onAuthStateChanged = authModule.onAuthStateChanged;
+  doc = firestoreModule.doc; getDoc = firestoreModule.getDoc; setDoc = firestoreModule.setDoc; serverTimestamp = firestoreModule.serverTimestamp;
+  firebaseReady = true;
+} catch (err) {
+  console.warn('Firebase unavailable; offline mode remains enabled:', err);
+}
+
+// -----------------------------------------------------------------------------
+// 2. DOM + SHARED STATE
+// -----------------------------------------------------------------------------
+const $ = id => document.getElementById(id);
+const state = {
+  mode: 'menu', online: false, inGame: false, paused: true, panelOpen: false,
+  mapMode: 'start', map: null, mapMarker: null, selectedLocation: {...CONFIG.startingLocation},
+  worldOrigin: {...CONFIG.startingLocation}, currentLocation: CONFIG.startingLocation.label,
+  player: null, playerMesh: null, activeVehicle: null, vehicles: [], npcs: [], traffic: [], businesses: [], pickups: [], worldLoadSequence: 0,
+  roads: [], colliders: [], interiorColliders: [], insideBusiness: null, exitPosition: null,
+  worldDistance: 0, driveDistance: 0, heat: 0, heatTimer: 0, dayTime: 0.42, weather: 'clear',
+  settings: { graphics: 'medium', zoom: 1, audio: 0.25, music: 0.12 },
+  data: null, lastChunkAt: 0, lastSaveAt: 0, lastSearchAt: 0, chunkCache: new Map(),
+  key: {}, mobileSprint: false, clock: 0, lastFrame: 0, lastHud: 0, toastTimer: null,
+  missionText: 'Explore your new neighbourhood.', customMode: 'new'
+};
+const DEFAULT_SAVE = () => ({
+  version: 1, lat: CONFIG.startingLocation.lat, lon: CONFIG.startingLocation.lon, locationLabel: CONFIG.startingLocation.label,
+  cash: 1200, bank: 4500, health: 100, inventory: [{id:'snack',name:'Trail Snack',qty:2,type:'consumable'}],
+  vehicles: [{id:'starter-compact',type:'compact',name:'Starter Compact',colour:'#84c9ad',condition:100}],
+  properties: [],
+  custom: {skin:'#c58b65',hair:'#2b201a',hairStyle:'short',top:'#386b91',bottom:'#26364a',shoes:'#e4e7e8',accessory:'none'},
+  missions: [
+    {id:'explore',title:'Local Explorer',description:'Walk 250 metres from your starting point.',reward:120,progress:0,goal:250,complete:false},
+    {id:'visit',title:'Neighbourhood Regular',description:'Visit any local business.',reward:90,progress:0,goal:1,complete:false},
+    {id:'drive',title:'First Cruise',description:'Drive 400 metres in a vehicle.',reward:180,progress:0,goal:400,complete:false},
+    {id:'car-claim',title:'New Wheels',description:'Take control of a passing vehicle.',reward:150,progress:0,goal:1,complete:false}
+  ],
+  stats: { distance:0, visits:0, trips:0, vehiclesClaimed:0 }, transactions: [], settings: {...state.settings}, createdAt: Date.now()
+});
+
+// -----------------------------------------------------------------------------
+// 3. UI HELPERS, AUTHENTICATION AND SAVE/LOAD
+// -----------------------------------------------------------------------------
+function escapeHtml(value='') { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(n) { return '$' + Math.floor(Number(n)||0).toLocaleString('en-NZ'); }
+function toast(message, duration=2800) {
+  const el = $('toast'); el.textContent = message; el.classList.add('show');
+  clearTimeout(state.toastTimer); state.toastTimer = setTimeout(()=>el.classList.remove('show'), duration);
+}
+function setLoading(show, title='Building your world', text='Fetching nearby streets and buildings…') {
+  $('loading').classList.toggle('hidden', !show); $('loadingTitle').textContent = title; $('loadingText').textContent = text;
+}
+function openModal(title, body, buttons='', wide=false) {
+  const box = $('modalBox'); box.className = 'modal' + (wide ? ' wide' : '');
+  box.innerHTML = `<div class="modalHeader"><h2>${escapeHtml(title)}</h2><button class="closeBtn quiet" id="modalClose" aria-label="Close">✕</button></div>${body}${buttons ? `<div class="actionRow">${buttons}</div>` : ''}`;
+  $('modalShade').classList.remove('hidden'); state.panelOpen = true;
+  $('modalClose').onclick = closeModal;
+}
+function closeModal() { $('modalShade').classList.add('hidden'); state.panelOpen = false; }
+function setAccountStatus(text, online=false) { $('accountStatus').textContent=text; $('accountDot').style.color=online?'#b8f35b':'#f5c96b'; }
+function updateAccountUI() {
+  if (currentUser) setAccountStatus('Signed in · '+(currentUser.email||'Account'), true);
+  else if (firebaseReady) setAccountStatus('Not signed in · Offline play ready', false);
+  else setAccountStatus('Firebase unavailable · Offline play', false);
+}
+if (firebaseReady) {
+  onAuthStateChanged(auth, user => { currentUser=user; updateAccountUI(); });
+} else updateAccountUI();
+
+function accountPanel() {
+  const body = `<p>Sign in to sync your player save between sessions. You can also play offline; progress will stay in this browser.</p>
+  <div class="field"><label>Email</label><input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"></div>
+  <div class="field"><label>Password</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters"></div>
+  <div id="authError" class="notice error hidden"></div>
+  <div class="notice ${firebaseReady?'':'warning'}">${firebaseReady?'Firebase is configured. Enable Email/Password sign-in in the Firebase console.':'Firebase could not initialise. Offline mode is still available.'}</div>`;
+  const buttons = `${currentUser?'<button class="danger" id="logoutBtn">Sign out</button>':''}<button id="loginBtn" ${firebaseReady?'':'disabled'}>Log in</button><button class="primary" id="registerBtn" ${firebaseReady?'':'disabled'}>Create account</button>`;
+  openModal('Player account', body, buttons);
+  $('loginBtn')?.addEventListener('click', ()=>authAction('login'));
+  $('registerBtn')?.addEventListener('click', ()=>authAction('register'));
+  $('logoutBtn')?.addEventListener('click', async()=>{try{await signOut(auth);toast('Signed out.');closeModal();}catch(e){showAuthError(e.message);}});
+}
+function showAuthError(message) { const el=$('authError'); if(el){el.textContent=message;el.classList.remove('hidden');} }
+async function authAction(action) {
+  const email=$('authEmail')?.value.trim(), password=$('authPassword')?.value||'';
+  if(!email || password.length<6){showAuthError('Enter a valid email and a password of at least 6 characters.');return;}
+  try {
+    if(action==='register') await createUserWithEmailAndPassword(auth,email,password);
+    else await signInWithEmailAndPassword(auth,email,password);
+    currentUser=auth.currentUser; updateAccountUI(); closeModal(); toast(action==='register'?'Account created.':'Welcome back.');
+  } catch(e) { showAuthError(e.code==='auth/email-already-in-use'?'That email already has an account.':e.code==='auth/invalid-credential'?'Email or password is incorrect.':e.message); }
+}
+function serialiseSave() {
+  if(!state.data) return null;
+  let lat=state.worldOrigin.lat, lon=state.worldOrigin.lon;
+  if(state.player){ const savePos=state.insideBusiness&&state.exitPosition?state.exitPosition:state.player.position;const geo=worldToGeo(savePos.x,savePos.z);lat=geo.lat;lon=geo.lon; }
+  return {...JSON.parse(JSON.stringify(state.data)),lat,lon,locationLabel:state.currentLocation,settings:{...state.settings},savedAt:Date.now()};
+}
+async function saveGame(silent=false) {
+  if(!state.data) return false;
+  const payload=serialiseSave();
+  try { localStorage.setItem('gtaEarthSaveV1',JSON.stringify(payload)); } catch(e) { console.warn('Local save failed',e); }
+  if(currentUser && firebaseReady) {
+    try {
+      // This stores the player's state under their authenticated UID. Client-side values
+      // are still untrusted; production economy validation needs a server function.
+      await setDoc(doc(db,'users',currentUser.uid,'saves','main'),{...payload,updatedAt:serverTimestamp()});
+      if(!silent) toast('Cloud save complete.');
+    } catch(e) { console.error(e); if(!silent) toast('Saved locally. Cloud save failed: '+(e.code||'permission error')); return false; }
+  } else if(!silent) toast('Saved on this device. Sign in to enable cloud sync.');
+  state.lastSaveAt=performance.now(); return true;
+}
+async function loadGameData() {
+  if(currentUser && firebaseReady) {
+    try { const snap=await getDoc(doc(db,'users',currentUser.uid,'saves','main')); if(snap.exists()) return snap.data(); }
+    catch(e){console.warn('Cloud load unavailable:',e);toast('Cloud load failed. Checking local save…');}
+  }
+  try { const raw=localStorage.getItem('gtaEarthSaveV1'); return raw?JSON.parse(raw):null; } catch(e){return null;}
+}
+
+// -----------------------------------------------------------------------------
+// 4. THREE.JS RENDERER, SCENE, CAMERA AND LIGHTING
+// -----------------------------------------------------------------------------
+const canvas=$('gameCanvas');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(1);
+const PIXEL_SCALE=3;
+function resizeGameRenderer(){const scale=window.innerWidth<700?2.2:PIXEL_SCALE;const w=Math.max(1,Math.floor(window.innerWidth/scale));const h=Math.max(1,Math.floor(window.innerHeight/scale));renderer.setSize(w,h,false);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();}
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x91a6a0); scene.fog=new THREE.Fog(0x91a6a0,180,900);
+const camera=new THREE.PerspectiveCamera(48,window.innerWidth/window.innerHeight,.1,1800);
+camera.position.set(0,65,45); camera.lookAt(0,0,0);
+resizeGameRenderer();
+const hemi=new THREE.HemisphereLight(0xdcecff,0x465044,1.35); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffedcf,1.45); sun.position.set(-70,110,45); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); scene.add(sun);
+const worldRoot=new THREE.Group(), actorRoot=new THREE.Group(), interiorRoot=new THREE.Group(), rainRoot=new THREE.Group(), satelliteRoot=new THREE.Group();
+scene.add(satelliteRoot,worldRoot,actorRoot,interiorRoot,rainRoot); interiorRoot.visible=false;
+function makeTileTexture(base,grain,seed=1){
+  const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
+  x.fillStyle=base;x.fillRect(0,0,64,64);let n=seed>>>0;
+  const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
+  for(let i=0;i<650;i++){const a=.035+rand()*.14;x.globalAlpha=a;x.fillStyle=grain;const w=.5+rand()*2.2,h=.5+rand()*2.2;x.fillRect(rand()*64,rand()*64,w,h);}
+  x.globalAlpha=.16;x.strokeStyle=grain;x.lineWidth=1;for(let y=0;y<64;y+=8){x.beginPath();x.moveTo(0,y+.5);x.lineTo(64,y+.5);x.stroke();}x.globalAlpha=1;
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.anisotropy=1;return t;
+}
+const texGrass=makeTileTexture('#60785b','#a0ad83',7);texGrass.repeat.set(72,72);
+const texRoad=makeTileTexture('#343c43','#879097',12);texRoad.repeat.set(1,1);
+const texWalk=makeTileTexture('#98978d','#d2cdbb',19);texWalk.repeat.set(1,1);
+const texPark=makeTileTexture('#52794f','#a2b77b',23);texPark.repeat.set(1,1);
+const texBuilding=makeTileTexture('#a9a397','#eee5d4',31);texBuilding.repeat.set(1.8,1.8);
+const texCloth=makeTileTexture('#b4b4b4','#ffffff',41);texCloth.repeat.set(2,2);
+const groundMat=new THREE.MeshStandardMaterial({color:0xffffff,map:texGrass,roughness:1});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),groundMat); ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;worldRoot.add(ground);
+const matRoad=new THREE.MeshBasicMaterial({color:0x242a2d,transparent:true,opacity:.34,depthWrite:false}),matFootpath=new THREE.MeshBasicMaterial({color:0xd8d5c9,transparent:true,opacity:.22,depthWrite:false}),matWater=new THREE.MeshBasicMaterial({color:0x4a91aa,transparent:true,opacity:.78}),matPark=new THREE.MeshBasicMaterial({color:0x4c8a48,transparent:true,opacity:.16,depthWrite:false}),matRoadMark=new THREE.MeshBasicMaterial({color:0xe3d39a,transparent:true,opacity:.48,depthWrite:false});
+function onResize(){resizeGameRenderer();}
+window.addEventListener('resize',onResize);
+
+// Pixelated aerial/satellite basemap. A small 4x4 Esri World Imagery tile mosaic
+// is painted into one texture so Three.js only draws a single ground overlay.
+const SATELLITE_TILE_URL='https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile';
+const SATELLITE_ZOOM=17, SATELLITE_GRID=5, SATELLITE_TILE_SIZE=256;
+let satelliteRequestId=0, satelliteTexture=null, satelliteStatus='waiting';
+function lonFromTile(x,z){return x/Math.pow(2,z)*360-180;}
+function latFromTile(y,z){const n=Math.PI-2*Math.PI*y/Math.pow(2,z);return Math.atan(Math.sinh(n))*180/Math.PI;}
+function tileXForLon(lon,z){return (lon+180)/360*Math.pow(2,z);}
+function tileYForLat(lat,z){const safe=Math.max(-85.05112878,Math.min(85.05112878,lat));const r=safe*Math.PI/180;return (1-Math.asinh(Math.tan(r))/Math.PI)/2*Math.pow(2,z);}
+function loadImageTile(x,y,z){return new Promise(resolve=>{const img=new Image();img.crossOrigin='anonymous';const timer=setTimeout(()=>resolve(null),9000);img.onload=()=>{clearTimeout(timer);resolve(img);};img.onerror=()=>{clearTimeout(timer);resolve(null);};img.src=`${SATELLITE_TILE_URL}/${z}/${y}/${x}`;});}
+async function loadSatelliteImagery(lat,lon){
+  const request=++satelliteRequestId;satelliteStatus='loading';
+  clearGroup(satelliteRoot);if(satelliteTexture){satelliteTexture.dispose();satelliteTexture=null;}
+  const z=SATELLITE_ZOOM,n=Math.pow(2,z),cx=Math.floor(tileXForLon(lon,z)),cy=Math.floor(tileYForLat(lat,z));
+  const startX=cx-Math.floor(SATELLITE_GRID/2),startY=cy-Math.floor(SATELLITE_GRID/2);
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=SATELLITE_GRID*SATELLITE_TILE_SIZE;
+  const ctx=canvas.getContext('2d',{alpha:false});ctx.fillStyle='#65785b';ctx.fillRect(0,0,canvas.width,canvas.height);
+  let loaded=0;
+  const jobs=[];
+  for(let ty=0;ty<SATELLITE_GRID;ty++)for(let tx=0;tx<SATELLITE_GRID;tx++){
+    const tileX=((startX+tx)%n+n)%n,tileY=Math.max(0,Math.min(n-1,startY+ty));
+    jobs.push(loadImageTile(tileX,tileY,z).then(img=>{if(img){ctx.drawImage(img,tx*SATELLITE_TILE_SIZE,ty*SATELLITE_TILE_SIZE,SATELLITE_TILE_SIZE,SATELLITE_TILE_SIZE);loaded++;}}));
+  }
+  await Promise.all(jobs);
+  if(request!==satelliteRequestId)return;
+  if(!loaded){satelliteStatus='unavailable';toast('Satellite tiles unavailable here — using the generated map colours.',3200);return;}
+  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;texture.generateMipmaps=false;texture.anisotropy=1;texture.needsUpdate=true;
+  const west=lonFromTile(startX,z),east=lonFromTile(startX+SATELLITE_GRID,z),north=latFromTile(startY,z),south=latFromTile(startY+SATELLITE_GRID,z);
+  const cos=Math.cos(lat*Math.PI/180),left=(west-lon)*111320*cos,right=(east-lon)*111320*cos,top=-(north-lat)*111320,bottom=-(south-lat)*111320;
+  clearGroup(satelliteRoot);if(satelliteTexture)satelliteTexture.dispose();satelliteTexture=texture;
+  const mat=new THREE.MeshBasicMaterial({map:texture,transparent:false});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(Math.abs(right-left),Math.abs(top-bottom)),mat);mesh.rotation.x=-Math.PI/2;mesh.position.set((left+right)/2,-.085,(top+bottom)/2);mesh.frustumCulled=false;satelliteRoot.add(mesh);
+  satelliteStatus='loaded';
+}
+
+// -----------------------------------------------------------------------------
+// 5. GEOGRAPHY + REAL-WORLD DATA LOADING
+// -----------------------------------------------------------------------------
+function geoToWorld(lat,lon){const r=state.worldOrigin.lat*Math.PI/180;return {x:(lon-state.worldOrigin.lon)*111320*Math.cos(r),z:-(lat-state.worldOrigin.lat)*111320};}
+function worldToGeo(x,z){const r=state.worldOrigin.lat*Math.PI/180;return {lat:state.worldOrigin.lat-z/111320,lon:state.worldOrigin.lon+x/(111320*Math.cos(r))};}
+function distance2(a,b){return Math.hypot(a.x-b.x,a.z-b.z);}
+function clearGroup(group,preserve=null){for(const child of [...group.children]){if(child===preserve)continue;group.remove(child);child.traverse?.(node=>{if(node.geometry)node.geometry.dispose();});}}
+function cacheKey(lat,lon){return lat.toFixed(3)+','+lon.toFixed(3);}
+async function fetchWorldData(lat,lon){
+  const key=cacheKey(lat,lon); if(state.chunkCache.has(key)) return state.chunkCache.get(key);
+  const r=CONFIG.chunkRadius,s=lat-r,w=lon-r,n=lat+r,e=lon+r;
+  const bbox=`(${s},${w},${n},${e})`;
+  // Explicitly request every building way and multipolygon relation in the loaded
+  // area. The larger timeout is for dense urban tiles; rendering stays playable
+  // while this request runs in the background.
+  const query=`[out:json][timeout:22];(way["building"]${bbox};relation["building"]${bbox};way["highway"]${bbox};way["leisure"="park"]${bbox};way["natural"="water"]${bbox};way["waterway"]${bbox};node["shop"]${bbox};node["amenity"]${bbox};way["shop"]${bbox};way["amenity"]${bbox};);out geom;`;
+  const endpoints=[CONFIG.overpass,'https://overpass.kumi.systems/api/interpreter'];
+  for(const endpoint of endpoints){
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),26000);
+    try{
+      const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(query),signal:controller.signal});
+      if(!response.ok)throw new Error('Map data service returned '+response.status);
+      const data=await response.json();clearTimeout(timer);
+      if(data?.elements?.length){state.chunkCache.set(key,data);if(state.chunkCache.size>8)state.chunkCache.delete(state.chunkCache.keys().next().value);return data;}
+    }catch(err){clearTimeout(timer);console.warn('Map endpoint unavailable:',endpoint,err);}
+  }
+  console.warn('No live map features returned; generated streets and buildings remain active.');return null;
+}
+function toLocalGeometry(geometry){return (geometry||[]).map(p=>geoToWorld(p.lat,p.lon));}
+function makeRibbon(points,width,material,y=.015){
+  if(points.length<2)return;
+  const positions=[],indices=[],uvs=[];let travelled=0;
+  for(let i=0;i<points.length;i++){
+    const prev=points[Math.max(0,i-1)],next=points[Math.min(points.length-1,i+1)];
+    let dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;const nx=-dz/len,nz=dx/len;
+    if(i>0)travelled+=distance2(points[i-1],points[i]);
+    const miter=width*.5;
+    positions.push(points[i].x+nx*miter,y,points[i].z+nz*miter,points[i].x-nx*miter,y,points[i].z-nz*miter);
+    uvs.push(0,travelled*.075,1,travelled*.075);
+    if(i<points.length-1){const a=i*2,b=a+1,c=a+2,d=a+3;indices.push(a,b,c,b,d,c);}
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.setIndex(indices);g.computeVertexNormals();
+  const mesh=new THREE.Mesh(g,material);mesh.receiveShadow=true;worldRoot.add(mesh);
+}
+function renderRoad(road){
+  const pts=road.points||[];if(pts.length<2)return;
+  const isPath=['footway','path','pedestrian','cycleway'].includes(road.kind);
+  if(isPath){makeRibbon(pts,Math.max(1.2,road.width),matFootpath,.006);return;}
+  makeRibbon(pts,road.width+2.2,matFootpath,.002);
+  makeRibbon(pts,road.width,matRoad,.018);
+  if(road.width>=7&&['primary','secondary','tertiary'].includes(road.kind)){
+    for(let i=0;i<pts.length-1;i++){
+      const a=pts[i],b=pts[i+1],dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);if(len<12)continue;
+      const ux=dx/len,uz=dz/len;
+      for(let d=8;d<len-4;d+=20){const p1={x:a.x+ux*d,z:a.z+uz*d},p2={x:a.x+ux*Math.min(d+7,len),z:a.z+uz*Math.min(d+7,len)};makeRibbon([p1,p2],.14,matRoadMark,.032);}
+    }
+  }
+}
+function polygonShape(points){if(points.length<3)return null;const shape=new THREE.Shape();points.forEach((p,i)=>i?shape.lineTo(p.x,-p.z):shape.moveTo(p.x,-p.z));shape.closePath();return shape;}
+function addPolygon(points,material,height=0){const shape=polygonShape(points);if(!shape)return null;const geometry=height>0?new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,curveSegments:1}):new THREE.ShapeGeometry(shape);geometry.rotateX(-Math.PI/2);const mesh=new THREE.Mesh(geometry,material);mesh.position.y=0;mesh.castShadow=height>0;mesh.receiveShadow=true;worldRoot.add(mesh);return mesh;}
+function addCollider(poly){if(!poly||poly.length<3)return;poly._bounds={minX:Math.min(...poly.map(p=>p.x)),maxX:Math.max(...poly.map(p=>p.x)),minZ:Math.min(...poly.map(p=>p.z)),maxZ:Math.max(...poly.map(p=>p.z))};state.colliders.push(poly);}
+function pointInPolygon(x,z,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i].x,zi=poly[i].z,xj=poly[j].x,zj=poly[j].z;const hit=((zi>z)!==(zj>z))&&(x<(xj-xi)*(z-zi)/(zj-zi+1e-9)+xi);if(hit)inside=!inside;}return inside;}
+function closestOnSegment(p,a,b){const dx=b.x-a.x,dz=b.z-a.z,l=dx*dx+dz*dz||1;const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/l));return {x:a.x+t*dx,z:a.z+t*dz};}
+function resolveCircle(x,z,radius){let px=x,pz=z;const activeColliders=state.insideBusiness?state.interiorColliders:state.colliders;for(let pass=0;pass<3;pass++){for(const poly of activeColliders){if(!poly||poly.length<3)continue;const b=poly._bounds;if(b&&(px<b.minX-radius||px>b.maxX+radius||pz<b.minZ-radius||pz>b.maxZ+radius))continue;let nearest=null,md=Infinity;for(let i=0;i<poly.length;i++){const q=closestOnSegment({x:px,z:pz},poly[i],poly[(i+1)%poly.length]);const d=Math.hypot(px-q.x,pz-q.z);if(d<md){md=d;nearest=q;}}
+  const inside=pointInPolygon(px,pz,poly);if(inside||md<radius){let dx=px-nearest.x,dz=pz-nearest.z,len=Math.hypot(dx,dz);if(len<.001){let cx=poly.reduce((a,p)=>a+p.x,0)/poly.length,cz=poly.reduce((a,p)=>a+p.z,0)/poly.length;dx=px-cx;dz=pz-cz;len=Math.hypot(dx,dz)||1;}const push=inside?radius+0.18:radius-md+0.04;px+=dx/len*push;pz+=dz/len*push;}
+  }}return {x:px,z:pz};}
+function businessCategory(tags={}){const kind=tags.shop||tags.amenity||tags.office||tags.tourism||tags.craft||'business';const labels={supermarket:'Supermarket',convenience:'Convenience Store',clothes:'Clothing Shop',hairdresser:'Barber',car:'Car Dealership',car_repair:'Mechanic',fuel:'Petrol Station',bank:'Bank',restaurant:'Restaurant',cafe:'Cafe',fast_food:'Food Shop',pharmacy:'Pharmacy',bakery:'Bakery',hotel:'Hotel',cinema:'Cinema',library:'Library',school:'School',hospital:'Hospital',police:'Police Station'};return labels[kind]||String(kind).replaceAll('_',' ').replace(/^./,c=>c.toUpperCase());}
+function isBusiness(tags={}){return !!(tags.shop||tags.amenity||tags.office||tags.tourism||tags.craft);}
+function makeBusinessMarker(b){const g=new THREE.Group();const base=new THREE.Mesh(new THREE.CylinderGeometry(.7,.85,.2,16),new THREE.MeshStandardMaterial({color:0x172b31,emissive:0x153a37,emissiveIntensity:.7}));base.position.y=.15;const core=new THREE.Mesh(new THREE.SphereGeometry(.36,12,10),new THREE.MeshStandardMaterial({color:0xb8f35b,emissive:0x477021,emissiveIntensity:.8}));core.position.y=.67;g.add(base,core);g.position.set(b.x,0,b.z);worldRoot.add(g);b.marker=g;}
+function polygonArea(poly){let a=0;for(let i=0,j=poly.length-1;i<poly.length;j=i++)a+=poly[j].x*poly[i].z-poly[i].x*poly[j].z;return Math.abs(a/2);}
+function addBuilding(poly,height,seed=1){
+  // Buildings are deliberately not extruded into 3D. Satellite imagery remains
+  // visible underneath; the actual OSM footprint is retained as a solid collider.
+  if(!poly||poly.length<3||polygonArea(poly)<.5)return false;
+  return true;
+}
+function buildWorld(data,center){
+  clearGroup(worldRoot,ground);if(ground.parent!==worldRoot)worldRoot.add(ground);state.colliders=[];state.roads=[];state.businesses=[];state.fallbackBuildingCount=0;
+  const elements=data?.elements||[];let roadCount=0,buildingCount=0;
+  for(const el of elements){
+    const tags=el.tags||{};
+    if(el.type==='way'&&tags.highway&&el.geometry?.length>1){
+      const pts=toLocalGeometry(el.geometry).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z));
+      if(pts.length>1){const kind=tags.highway;const width=parseFloat(tags.width)||({motorway:13,trunk:11,primary:9,secondary:8,tertiary:7,residential:6,service:4.3,living_street:5,footway:1.6,path:1.3,cycleway:2.1,pedestrian:4}[kind]||5.5);const road={points:pts,width,kind,name:tags.name||'',tags};state.roads.push(road);renderRoad(road);roadCount++;}
+    }
+    if((el.type==='way'||el.type==='relation')&&tags.building){
+      const rings=el.type==='relation'?(el.members||[]).filter(m=>m.role==='outer'&&m.geometry?.length>2).map(m=>m.geometry):[el.geometry||[]];
+      // No arbitrary per-chunk building cap: retain every valid outer footprint.
+      for(const ring of rings){
+        const poly=toLocalGeometry(ring).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.z));
+        if(addBuilding(poly,0,el.id||buildingCount+1)){addCollider(poly);buildingCount++;}
+      }
+    }
+    if(el.type==='way'&&(tags.leisure==='park'||tags.natural==='water')&&el.geometry?.length>2){const poly=toLocalGeometry(el.geometry);addPolygon(poly,tags.natural==='water'?matWater:matPark,.04);}
+    if(isBusiness(tags)){
+      let pos;if(el.type==='node'&&Number.isFinite(el.lat))pos=geoToWorld(el.lat,el.lon);else if(el.geometry?.length||(el.members||[]).some(m=>m.role==='outer'&&m.geometry?.length)){const raw=el.geometry?.length?el.geometry:(el.members||[]).find(m=>m.role==='outer'&&m.geometry?.length)?.geometry;const pts=toLocalGeometry(raw);pos={x:pts.reduce((a,p)=>a+p.x,0)/pts.length,z:pts.reduce((a,p)=>a+p.z,0)/pts.length};}
+      if(pos&&Number.isFinite(pos.x)&&Number.isFinite(pos.z)){const b={id:String(el.id),name:tags.name||businessCategory(tags),type:businessCategory(tags),rawType:tags.shop||tags.amenity||'',x:pos.x,z:pos.z,tags};state.businesses.push(b);}
+    }
+  }
+  state.sourceBuildingCount=buildingCount;state.sourceRoadCount=roadCount;
+  // Always fill sparse map responses with a proper street-and-building neighbourhood.
+  // This means an unavailable/empty Overpass response can never leave a blank world.
+  if(roadCount<8||buildingCount<28)buildFallbackWorld(roadCount<8,buildingCount<28);
+  state.businesses.slice(0,80).forEach(makeBusinessMarker);
+  if(!state.businesses.length)addFallbackBusinesses();
+  state.totalBuildingCount=buildingCount+state.fallbackBuildingCount;
+  state.lastChunkAt=performance.now();
+  return {roadCount,buildingCount,businessCount:state.businesses.length,fallbackBuildings:state.fallbackBuildingCount};
+}
+function buildFallbackWorld(addRoads=true,addBuildings=true){
+  const span=270,spacing=54;
+  if(addRoads){
+    for(let i=-5;i<=5;i++){
+      const v=i*spacing;const width=i===0?9:6.2;
+      const a=[{x:v,z:-span},{x:v,z:span}],b=[{x:-span,z:v},{x:span,z:v}];
+      const roadA={points:a,width,kind:'residential',name:'Generated Street'},roadB={points:b,width,kind:'residential',name:'Generated Street'};
+      state.roads.push(roadA,roadB);renderRoad(roadA);renderRoad(roadB);
+    }
+  }
+  if(addBuildings){
+    let seed=1701;
+    const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+    for(let gx=-5;gx<=4;gx++)for(let gz=-5;gz<=4;gz++){
+      const cx=(gx+.5)*spacing,cz=(gz+.5)*spacing;
+      const w=19+rnd()*18,d=17+rnd()*19,cut=2+rnd()*5;
+      // A clipped-corner footprint gives the fallback blocks a less boxy street-plan feel.
+      const poly=[{x:cx-w/2,z:cz-d/2},{x:cx+w/2-cut,z:cz-d/2},{x:cx+w/2,z:cz-d/2+cut},{x:cx+w/2,z:cz+d/2},{x:cx-w/2,z:cz+d/2}];
+      if(addBuilding(poly,0,Math.floor(rnd()*999))){addCollider(poly);state.fallbackBuildingCount++;}
+    }
+  }
+}
+function addFallbackBusinesses(){const entries=[['Local Market','Convenience Store',18,-28],['Style Studio','Barber',65,45],['Northside Garage','Mechanic',-70,35],['Corner Cafe','Cafe',-35,-65],['Auto Avenue','Car Dealership',105,-55]];for(const [name,type,x,z] of entries){const b={id:'fallback-'+name,name,type,rawType:type.toLowerCase(),x,z,tags:{}};state.businesses.push(b);makeBusinessMarker(b);}}
+function refreshLocationMissions(){
+  if(!state.data)return;
+  const existing=state.data.missions||[];const byId=new Map(existing.filter(m=>m.locationGenerated).map(m=>[m.id,m]));
+  const generated=state.businesses.slice(0,4).map((b,i)=>{
+    const id='location-'+b.id;const geo=worldToGeo(b.x,b.z);const previous=byId.get(id);
+    return previous?{...previous,targetLat:geo.lat,targetLon:geo.lon,targetName:b.name}:{id,title:['Neighbourhood Stop','Local Discovery','Around the Corner','City Explorer'][i],description:`Visit ${b.name} (${b.type}) nearby.`,reward:120+i*35,progress:0,goal:1,complete:false,locationGenerated:true,targetBusinessId:b.id,targetName:b.name,targetLat:geo.lat,targetLon:geo.lon};
+  });
+  state.data.missions=[...existing.filter(m=>!m.locationGenerated),...generated];
+  setMissionWaypoint();
+}
+function setMissionWaypoint(){
+  const m=state.data?.missions?.find(x=>!x.complete&&x.locationGenerated&&Number.isFinite(x.targetLat)&&Number.isFinite(x.targetLon));
+  if(m){const p=geoToWorld(m.targetLat,m.targetLon);state.waypoint={x:p.x,z:p.z,name:m.targetName};}
+  else state.waypoint=null;
+}
+function nearestRoadPosition(point){let best=null,bestD=Infinity;for(const road of state.roads){for(const p of road.points){const d=distance2(point,p);if(d<bestD){bestD=d;best={x:p.x,z:p.z};}}}return bestD<90?best:null;}
+const PICKUP_TYPES=[
+  {id:'arcade-popper',name:'Arcade Foam Popper',color:0x71e7ff,description:'A harmless, colourful arcade gadget.'},
+  {id:'pulse-beacon',name:'Landmark Pulse Beacon',color:0xc5ff73,description:'A bright pulse that highlights nearby points of interest.'},
+  {id:'glow-sprayer',name:'Neon Glow Sprayer',color:0xff83d1,description:'A cosmetic glow effect for fun.'}
+];
+function makePickupMesh(color){const g=new THREE.Group();const ring=new THREE.Mesh(new THREE.TorusGeometry(.62,.09,8,20),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.4,metalness:.15,roughness:.3}));ring.rotation.x=Math.PI/2;ring.position.y=.5;const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.34,0),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.9,roughness:.25}));orb.position.y=1.1;g.add(ring,orb);return g;}
+function spawnWorldPickups(){for(const q of state.pickups)actorRoot.remove(q.mesh);state.pickups=[];if(!state.roads.length)return;const count=4+Math.floor(Math.random()*3);for(let i=0;i<count;i++){const road=randomRoad();if(!road?.points?.length)continue;const pos=randomRoadPosition(road);const type=PICKUP_TYPES[Math.floor(Math.random()*PICKUP_TYPES.length)];const mesh=makePickupMesh(type.color);mesh.position.set(pos.x+(Math.random()-.5)*4,0,pos.z+(Math.random()-.5)*4);actorRoot.add(mesh);state.pickups.push({mesh,type,baseY:0,phase:Math.random()*6.28});}}
+function collectNearbyPickup(){if(!state.player)return false;let best=null,distance=4.2;for(const q of state.pickups){const d=distance2({x:state.player.position.x,z:state.player.position.z},{x:q.mesh.position.x,z:q.mesh.position.z});if(d<distance){distance=d;best=q;}}if(!best)return false;const old=state.data.inventory.find(i=>i.id===best.type.id);if(old)old.qty++;else state.data.inventory.push({id:best.type.id,name:best.type.name,qty:1,type:'gadget',description:best.type.description});actorRoot.remove(best.mesh);state.pickups=state.pickups.filter(q=>q!==best);toast(`Collected ${best.type.name}. Open Inventory to view it.`);saveGame(true);return true;}
+function showGadgetPulse(){const ring=new THREE.Mesh(new THREE.TorusGeometry(.7,.12,8,32),new THREE.MeshBasicMaterial({color:0x77eaff,transparent:true,opacity:.9}));ring.rotation.x=Math.PI/2;ring.position.set(state.player.position.x,.22,state.player.position.z);actorRoot.add(ring);const start=performance.now();const tick=()=>{const t=(performance.now()-start)/850;ring.scale.setScalar(1+t*8);ring.material.opacity=Math.max(0,.9-t*.9);if(t>=1){actorRoot.remove(ring);ring.geometry.dispose();ring.material.dispose();}else requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+async function loadWorldAt(lat,lon,first=false){
+  const loadId=++state.worldLoadSequence;
+  if(first)setLoading(true,'Building your world','Painting satellite tiles and building the neighbourhood…');
+  const oldPlayer=state.player?{x:state.player.position.x,z:state.player.position.z}:null;
+  state.worldOrigin={lat,lon};
+  let data=null,counts={roadCount:0,buildingCount:0,businessCount:0},source='generated fallback';
+  try{
+    // Always create a playable world first. Public map services can be slow or
+    // unavailable, so the game must never wait indefinitely for Overpass.
+    counts=buildWorld(null,{lat,lon});
+    loadSatelliteImagery(lat,lon).catch(err=>{satelliteStatus='unavailable';console.warn('Satellite imagery unavailable:',err);});
+    const fetchPromise=fetchWorldData(lat,lon).catch(err=>{console.warn('Map request failed:',err);return null;});
+    if(first){
+      // Do not make a new game wait for a third-party map provider. Start in the
+      // generated area immediately, then upgrade to OSM data if it arrives.
+      refreshLocationMissions();
+      setLoading(false);
+      toast(`Neighbourhood ready · ${state.roads.length} roads · ${state.fallbackBuildingCount||0} generated buildings`,3600);
+      fetchPromise.then(liveData=>{
+        if(!liveData||loadId!==state.worldLoadSequence)return;
+        if(Math.abs(state.worldOrigin.lat-lat)>.00001||Math.abs(state.worldOrigin.lon-lon)>.00001)return;
+        try{
+          const liveCounts=buildWorld(liveData,{lat,lon});refreshLocationMissions();
+          if(state.inGame)spawnAmbientActors();
+          toast(`Live map data added · ${liveCounts.roadCount} road ways · ${liveCounts.buildingCount} invisible building collision footprints`,3600);
+        }catch(liveErr){console.warn('Live map upgrade failed; keeping generated world:',liveErr);}
+      });
+      source='generated fallback';
+      return;
+    }
+    const timeoutPromise=new Promise(resolve=>setTimeout(()=>resolve(null),5200));
+    data=await Promise.race([fetchPromise,timeoutPromise]);
+    if(data){
+      try{counts=buildWorld(data,{lat,lon});source='OpenStreetMap';}
+      catch(buildErr){console.warn('Could not build live map geometry; keeping generated world:',buildErr);data=null;}
+    }
+  }catch(err){
+    console.error('World build failed; rebuilding safe fallback:',err);
+    try{counts=buildWorld(null,{lat,lon});}catch(fallbackErr){console.error('Fallback world error:',fallbackErr);}
+  }finally{
+    if(!data)source='generated fallback';
+    if(!first&&state.player){
+      const geo=state.currentGeoBeforeRefresh||{lat,lon};
+      const p=geoToWorld(geo.lat,geo.lon);state.player.position.set(p.x,0,p.z);
+      if(oldPlayer){const sx=p.x-oldPlayer.x,sz=p.z-oldPlayer.z;for(const v of state.vehicles){v.mesh.position.x+=sx;v.mesh.position.z+=sz;}for(const n of state.npcs){n.mesh.position.x+=sx;n.mesh.position.z+=sz;}for(const v of state.traffic){v.mesh.position.x+=sx;v.mesh.position.z+=sz;}for(const q of state.pickups){q.mesh.position.x+=sx;q.mesh.position.z+=sz;}if(state.waypoint){state.waypoint.x+=sx;state.waypoint.z+=sz;}}
+    }else if(state.player){const p=geoToWorld(lat,lon);state.player.position.set(p.x,0,p.z);}
+    if(loadId===state.worldLoadSequence)setLoading(false);
+  }
+  refreshLocationMissions();
+  toast(`${source}: ${counts.roadCount} road ways · ${counts.buildingCount} invisible building footprints · ${counts.businessCount} places`,3600);
+  if(state.inGame)spawnAmbientActors();
+}
+
+// -----------------------------------------------------------------------------
+// 6. PLAYER, CHARACTER CUSTOMISATION, COLLISION AND CAMERA
+// -----------------------------------------------------------------------------
+function pixelTexture(canvas){
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.magFilter=THREE.NearestFilter;texture.minFilter=THREE.NearestFilter;
+  texture.generateMipmaps=false;texture.needsUpdate=true;return texture;
+}
+function pixelCharacterFrame(custom,frame=0){
+  const c=document.createElement('canvas');c.width=24;c.height=32;
+  const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const rect=(px,py,w,h,colour)=>{x.fillStyle=colour;x.fillRect(px,py,w,h);};
+  const outline='#18202a',skin=custom.skin||'#c58b65',top=custom.top||'#386b91',bottom=custom.bottom||'#26364a',hair=custom.hair||'#2b201a',shoes=custom.shoes||'#e4e7e8';
+  // Facing toward the top of the sprite; the two frames alternate the feet.
+  const left=frame===1?1:0,right=frame===1?0:1;
+  rect(6,2,12,8,outline);rect(7,2,10,7,hair);rect(8,5,8,5,skin);rect(8,4,8,2,hair);rect(7,7,2,2,hair);rect(15,7,2,2,hair);
+  rect(5,10,14,12,outline);rect(6,11,12,10,top);rect(4,12,3,8,outline);rect(17,12,3,8,outline);rect(5,13,2,6,skin);rect(17,13,2,6,skin);
+  rect(7,21,10,7,outline);rect(8,22,3,5,bottom);rect(13,22,3,5,bottom);
+  rect(7+left,26,4,3,outline);rect(13+right,26,4,3,outline);rect(8+left,27,3,2,shoes);rect(14+right,27,3,2,shoes);
+  // A tiny highlight makes the sprite readable at the game's zoom level.
+  rect(8,12,2,2,'#ffffff22');
+  return pixelTexture(c);
+}
+function makeCharacter(custom={}){
+  const g=new THREE.Group();
+  const frames=[pixelCharacterFrame(custom,0),pixelCharacterFrame(custom,1)];
+  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:frames[0],transparent:true,depthWrite:false,depthTest:true}));
+  sprite.position.set(0,.72,0);sprite.scale.set(1.5,2.0,1);g.add(sprite);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,12),new THREE.MeshBasicMaterial({color:0x080d12,transparent:true,opacity:.27,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=.018;shadow.scale.set(.48,.29,1);g.add(shadow);
+  g.userData={sprite,frames,frameIndex:0,isPixelActor:true};return g;
+}
+function pixelCarTexture(colour,kind='compact'){
+  const c=document.createElement('canvas');c.width=32;c.height=60;const x=c.getContext('2d');x.imageSmoothingEnabled=false;
+  const r=(a,b,w,h,fill)=>{x.fillStyle=fill;x.fillRect(a,b,w,h);};
+  const bodyW=kind==='van'?22:20,left=(32-bodyW)/2;
+  r(left+2,2,bodyW-4,2,'#151b20');r(left,4,bodyW,48,'#111820');
+  r(left+2,4,bodyW-4,48,colour);r(left+1,8,2,38,'#ffffff26');r(left+bodyW-3,8,2,38,'#00000033');
+  // Front bumper, windshield, roof glass and rear window.
+  r(left+3,3,bodyW-6,3,'#e6e1d2');r(left+3,8,bodyW-6,9,'#233b4a');r(left+4,9,bodyW-8,2,'#7895a0');
+  r(left+3,19,bodyW-6,17,'#52636a');r(left+5,21,bodyW-10,13,'#7c9298');
+  r(left+3,39,bodyW-6,7,'#233b4a');r(left+4,40,bodyW-8,2,'#718b91');
+  // Wheels and bumpers.
+  for(const y of [12,39]){r(left-2,y,4,8,'#111316');r(left+bodyW-2,y,4,8,'#111316');}
+  r(left+3,51,bodyW-6,3,'#d9d5c8');
+  r(left+3,5,3,2,'#fff2bf');r(left+bodyW-6,5,3,2,'#fff2bf');
+  return pixelTexture(c);
+}
+function makeCar(colour='#84c9ad',kind='compact'){
+  const g=new THREE.Group();
+  const texture=pixelCarTexture(colour,kind);
+  // Cars are flat top-down sprites laid directly on the satellite map, not upright 3D models.
+  const sprite=new THREE.Mesh(new THREE.PlaneGeometry(kind==='van'?2.7:2.35,kind==='van'?4.6:4.2),new THREE.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+  sprite.rotation.x=-Math.PI/2;sprite.position.y=.065;g.add(sprite);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(1,12),new THREE.MeshBasicMaterial({color:0x080d12,transparent:true,opacity:.24,depthWrite:false}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=.025;shadow.scale.set(1.0,1.9,1);g.add(shadow);
+  g.userData={sprite,texture,isPixelCar:true,kind};return g;
+}
+function setActorYaw(actor,yaw){if(!actor)return;actor.rotation.y=yaw;if(actor.userData?.isPixelActor&&actor.userData?.sprite?.material)actor.userData.sprite.material.rotation=-yaw;}
+function animateCharacter(mesh,moving,t){
+  if(!mesh?.userData?.isPixelActor)return;
+  const frames=mesh.userData.frames||[],index=moving?(Math.floor(t*6)%frames.length):0;
+  if(index!==mesh.userData.frameIndex&&frames[index]){mesh.userData.sprite.material.map=frames[index];mesh.userData.sprite.material.needsUpdate=true;mesh.userData.frameIndex=index;}
+}
+
+function updateCamera(target,dt){const zoom=state.settings.zoom||1;const height=(state.insideBusiness?19:58)/zoom;const offset=(state.insideBusiness?13:43)/zoom;const desired=new THREE.Vector3(target.x,height,target.z+offset);camera.position.lerp(desired,1-Math.pow(.0008,dt));camera.lookAt(target.x,0,target.z);}
+function createPlayerAt(lat,lon){const p=geoToWorld(lat,lon);state.player={position:new THREE.Vector3(p.x,0,p.z),yaw:0,walked:0,lastPosition:new THREE.Vector3(p.x,0,p.z)};const safe=resolveCircle(p.x,p.z,.48);state.player.position.set(safe.x,0,safe.z);if(state.colliders.some(poly=>pointInPolygon(safe.x,safe.z,poly))){const road=nearestRoadPosition(safe);if(road){state.player.position.set(road.x,0,road.z);toast('Spawn moved to the nearest clear street.');}}
+  if(state.playerMesh)actorRoot.remove(state.playerMesh);state.playerMesh=makeCharacter(state.data.custom);state.playerMesh.position.copy(state.player.position);actorRoot.add(state.playerMesh);}
+function applyCustomisation(){if(!state.data)return;const oldPos=state.playerMesh?.position.clone();if(state.playerMesh)actorRoot.remove(state.playerMesh);state.playerMesh=makeCharacter(state.data.custom);if(oldPos)state.playerMesh.position.copy(oldPos);actorRoot.add(state.playerMesh);}
+
+// -----------------------------------------------------------------------------
+// 7. NPCs, AMBIENT TRAFFIC AND VEHICLES
+// -----------------------------------------------------------------------------
+function offsetRoadPath(road,offset){
+  const pts=road.points||[];return pts.map((p,i)=>{const prev=pts[Math.max(0,i-1)],next=pts[Math.min(pts.length-1,i+1)];let dx=next.x-prev.x,dz=next.z-prev.z,len=Math.hypot(dx,dz)||1;return {x:p.x-dz/len*offset,z:p.z+dx/len*offset};});
+}
+function randomRoad(){const candidates=state.roads.filter(r=>r.points.length>1&&r.kind!=='motorway'&&r.kind!=='trunk');if(!candidates.length)return state.roads[0];if(!state.player)return candidates[Math.floor(Math.random()*candidates.length)];let best=candidates[0],bestDistance=Infinity;for(let i=0;i<Math.min(48,candidates.length*2);i++){const road=candidates[Math.floor(Math.random()*candidates.length)];for(let j=0;j<Math.min(road.points.length-1,8);j++){const a=road.points[j],b=road.points[j+1],p=closestOnSegment(state.player.position,a,b),d=distance2(p,state.player.position);if(d<bestDistance){bestDistance=d;best=road;}}}return best;}
+function randomRoadPosition(road){let best=null;for(let k=0;k<8;k++){const index=Math.floor(Math.random()*Math.max(1,road.points.length-1));const a=road.points[index],b=road.points[index+1];if(!a||!b)continue;const t=Math.random(),pos={x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};const d=state.player?distance2(pos,state.player.position):0;if(!best||d<best.d)best={...pos,index,d};}return best||{...road.points[0],index:0,d:0};}
+function makeNPC(){const palette=['#e2b56e','#8dc8ae','#a6a7d8','#d98c85','#d5dce6','#6f9bb8'];const skin=['#d9aa82','#91654b','#e6c4a4','#68432f'];const custom={skin:skin[Math.floor(Math.random()*skin.length)],top:palette[Math.floor(Math.random()*palette.length)],bottom:'#334151',hair:'#28231e',shoes:'#dddddd'};return makeCharacter(custom);}
+function spawnAmbientActors(){
+  for(const n of state.npcs)actorRoot.remove(n.mesh);for(const v of state.traffic)actorRoot.remove(v.mesh);state.npcs=[];state.traffic=[];
+  if(!state.inGame||!state.player)return;
+  const density=Math.max(state.sourceBuildingCount||0,state.totalBuildingCount||0);
+  const npcCount=Math.min(CONFIG.maxNPCs,Math.max(16,Math.min(25,Math.round(density/10)+12)));
+  for(let i=0;i<npcCount;i++){
+    const baseRoad=randomRoad();if(!baseRoad?.points||baseRoad.points.length<2)continue;
+    const side=(i%2?1:-1)*(baseRoad.width/2+1.4),road={...baseRoad,points:offsetRoadPath(baseRoad,side)};
+    const mesh=makeNPC(),sample=randomRoadPosition(road),dir=Math.random()<.5?1:-1,idx=dir>0?sample.index:sample.index+1;
+    mesh.position.set(sample.x,0,sample.z);{const target=road.points[Math.max(0,Math.min(road.points.length-1,idx+dir))]||sample;setActorYaw(mesh,Math.atan2(target.x-sample.x,sample.z-target.z));}actorRoot.add(mesh);state.npcs.push({mesh,road,index:idx,dir,speed:1.15+Math.random()*1.35,wait:Math.random()*2.5});
+  }
+  const trafficCount=Math.min(CONFIG.maxTraffic,Math.max(8,Math.min(12,Math.round(density/60)+8)));
+  const carColours=['#d9ded9','#7897a5','#d39d68','#596776','#a3a8a8','#78916d','#b7b0a2'];
+  for(let i=0;i<trafficCount;i++){
+    const baseRoad=randomRoad();if(!baseRoad?.points||baseRoad.points.length<2)continue;
+    const dir=Math.random()<.5?1:-1,lane=(dir>0?1:-1)*Math.max(.8,baseRoad.width*.16),road={...baseRoad,points:offsetRoadPath(baseRoad,lane)};
+    const type=['compact','suv','van'][i%3],colour=carColours[i%carColours.length],mesh=makeCar(colour,type),sample=randomRoadPosition(road),idx=dir>0?sample.index:sample.index+1;
+    mesh.position.set(sample.x,0,sample.z);{const target=road.points[Math.max(0,Math.min(road.points.length-1,idx+dir))]||sample;setActorYaw(mesh,Math.atan2(target.x-sample.x,sample.z-target.z));}actorRoot.add(mesh);state.traffic.push({mesh,road,index:idx,dir,speed:5+Math.random()*3.5,type,colour,yaw:0});
+  }
+  spawnWorldPickups();
+}
+function spawnPlayerVehicle(){if(state.vehicles.length)return;const ownedList=state.data.vehicles?.length?state.data.vehicles:[{id:'starter',type:'compact',colour:'#84c9ad'}];const p=state.player.position;ownedList.forEach((owned,i)=>{const colour=owned.colour||'#84c9ad';const mesh=makeCar(colour,owned.type||'compact');mesh.position.set(p.x+5+(i%3)*4,0,p.z+1+Math.floor(i/3)*5);actorRoot.add(mesh);state.vehicles.push({id:owned.id,type:owned.type||'compact',name:owned.name||'Compact',colour,mesh,position:mesh.position,speed:0,yaw:0,playerOwned:true,condition:owned.condition??100});});}
+function nearestVehicle(max=7){let best=null,d=max;for(const v of [...state.vehicles,...state.traffic]){if(!v.mesh)continue;const q=distance2({x:state.player.position.x,z:state.player.position.z},{x:v.mesh.position.x,z:v.mesh.position.z});if(q<d){d=q;best=v;}}return best;}
+function enterExitVehicle(){if(!state.player)return;if(state.activeVehicle){const v=state.activeVehicle;const a=v.mesh.position;state.player.position.set(a.x+2.6,0,a.z+1.4);state.playerMesh.position.copy(state.player.position);state.playerMesh.visible=true;state.activeVehicle=null;v.speed=0;toast('Exited vehicle.');return;}
+  let v=nearestVehicle(7);if(!v){toast('No vehicle nearby. Walk closer to a car.');return;}
+  if(state.traffic.includes(v)){
+    state.traffic=state.traffic.filter(x=>x!==v);v.id='claimed-'+Date.now();v.name='Street Find';v.playerOwned=true;v.stolen=true;v.condition=100;v.yaw=v.mesh.rotation.y||0;state.vehicles.push(v);
+    state.data.vehicles.push({id:v.id,type:v.type||'compact',name:v.name,colour:v.colour||'#8a9ba8',condition:100,stolen:true});
+    state.data.stats.vehiclesClaimed=(state.data.stats.vehiclesClaimed||0)+1;missionProgress('car-claim',1);
+    state.heat=Math.min(5,state.heat+1);state.heatTimer=18;ensurePoliceChaser();saveGame(true);toast('Vehicle claimed! Arcade heat +1 · drive away to keep it.');
+  }
+  state.activeVehicle=v;state.playerMesh.visible=false;toast('Vehicle entered · WASD drive · SPACE handbrake · F exit.');}
+function updateVehicle(v,dt){const keys=state.key;let accel=0;if(keys.KeyW||keys.ArrowUp)accel=1;if(keys.KeyS||keys.ArrowDown)accel=-.75;const maxSpeed=v.type==='van'?18:v.type==='suv'?22:25;v.speed+=(accel*(accel>0?15:12))*dt;if(!accel)v.speed*=Math.pow(.975,dt*60);if(keys.Space)v.speed*=Math.pow(.87,dt*60);v.speed=THREE.MathUtils.clamp(v.speed,-7,maxSpeed);const steer=(keys.KeyA||keys.ArrowLeft?1:0)-(keys.KeyD||keys.ArrowRight?1:0);v.yaw+=steer*dt*(1.8+Math.min(1,Math.abs(v.speed)/8))*(v.speed>=0?1:-1);const nx=v.mesh.position.x+Math.sin(v.yaw)*v.speed*dt,nz=v.mesh.position.z-Math.cos(v.yaw)*v.speed*dt;const fixed=resolveCircle(nx,nz,1.2);const hit=Math.hypot(fixed.x-nx,fixed.z-nz)>.15;if(hit)v.speed*=.35;v.mesh.position.set(fixed.x,0,fixed.z);setActorYaw(v.mesh,v.yaw);if(state.activeVehicle===v){state.player.position.copy(v.mesh.position);state.player.yaw=v.yaw;state.driveDistance+=Math.abs(v.speed)*dt;missionProgress('drive',Math.abs(v.speed)*dt);}}
+function updateAmbient(dt,t){
+  for(const q of state.pickups){q.mesh.rotation.y+=dt*1.3;q.mesh.position.y=q.baseY+.14+Math.sin(t*2.4+q.phase)*.16;}
+  for(const n of state.npcs){if(n.wait>0){n.wait-=dt;animateCharacter(n.mesh,false,t);continue;}const pts=n.road.points;let next=n.index+n.dir;if(next<0||next>=pts.length){n.dir*=-1;next=n.index+n.dir;}const target=pts[next];if(!target)continue;const dx=target.x-n.mesh.position.x,dz=target.z-n.mesh.position.z,d=Math.hypot(dx,dz);if(d<1.1){n.index=next;n.wait=Math.random()*.8;}else{const step=Math.min(d,n.speed*dt);n.mesh.position.x+=dx/d*step;n.mesh.position.z+=dz/d*step;setActorYaw(n.mesh,Math.atan2(dx,-dz));animateCharacter(n.mesh,true,t);}}
+  for(const v of state.traffic){const pts=v.road.points;let next=v.index+v.dir;if(next<0||next>=pts.length){v.dir*=-1;next=v.index+v.dir;}const target=pts[next];if(!target)continue;const dx=target.x-v.mesh.position.x,dz=target.z-v.mesh.position.z,d=Math.hypot(dx,dz);if(d<1){v.index=next;}else{const step=Math.min(d,v.speed*dt);v.mesh.position.x+=dx/d*step;v.mesh.position.z+=dz/d*step;setActorYaw(v.mesh,Math.atan2(dx,-dz));}}
+  if(state.heat>0){state.heatTimer-=dt;if(state.policeCar&&state.player){const target=state.activeVehicle?state.activeVehicle.mesh.position:state.player.position;const dx=target.x-state.policeCar.mesh.position.x,dz=target.z-state.policeCar.mesh.position.z,d=Math.hypot(dx,dz)||1;if(d>13){state.policeCar.mesh.position.x+=dx/d*state.policeCar.speed*dt;state.policeCar.mesh.position.z+=dz/d*state.policeCar.speed*dt;setActorYaw(state.policeCar.mesh,Math.atan2(dx,-dz));}}if(state.heatTimer<=0){state.heat=Math.max(0,state.heat-1);state.heatTimer=14;if(state.heat===0&&state.policeCar){actorRoot.remove(state.policeCar.mesh);state.policeCar=null;toast('Arcade spotlight challenge complete.');}}}
+}
+
+// -----------------------------------------------------------------------------
+// 8. INTERIORS AND BUSINESS INTERACTIONS
+// -----------------------------------------------------------------------------
+function addBox(group,w,h,d,x,y,z,material){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;}
+function enterBusiness(b){if(state.activeVehicle){toast('Exit your vehicle before entering.');return;}state.insideBusiness=b;state.exitPosition=state.player.position.clone();worldRoot.visible=false;satelliteRoot.visible=false;actorRoot.visible=true;for(const n of state.npcs)n.mesh.visible=false;for(const v of state.traffic)v.mesh.visible=false;for(const v of state.vehicles)v.mesh.visible=false;if(state.policeCar?.mesh)state.policeCar.mesh.visible=false;interiorRoot.visible=true;clearGroup(interiorRoot);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(22,18),new THREE.MeshStandardMaterial({color:0x786f61,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;interiorRoot.add(floor);
+  const wall=new THREE.MeshStandardMaterial({color:0xc7c4b8,roughness:.95}),dark=new THREE.MeshStandardMaterial({color:0x3e4a4f,roughness:.85}),shelf=new THREE.MeshStandardMaterial({color:0x7f654c,roughness:.9});
+  addBox(interiorRoot,22,5,.35,0,2.5,-9,wall);addBox(interiorRoot,22,5,.35,0,2.5,9,wall);addBox(interiorRoot,.35,5,18,-11,2.5,0,wall);addBox(interiorRoot,.35,5,18,11,2.5,0,wall);
+  addBox(interiorRoot,7,1.1,1.4,0,.55,-5.1,shelf);addBox(interiorRoot,1.2,2.2,5,-7,1.1,0,shelf);addBox(interiorRoot,1.2,2.2,5,7,1.1,0,shelf);
+  for(let i=0;i<5;i++){const product=new THREE.Mesh(new THREE.BoxGeometry(.45,.7,.4),new THREE.MeshStandardMaterial({color:[0xc36e58,0x7ba68a,0xd3b45e,0x789ac4][i%4]}));product.position.set(-4+i*2,.92,-5.1);interiorRoot.add(product);}
+  addBox(interiorRoot,2,.12,2,0,2.3,0,dark);addBox(interiorRoot,2,.2,1.5,0,1.15,6,shelf);
+  state.interiorColliders=[
+    [{x:-11,z:-9},{x:11,z:-9},{x:11,z:-8.5},{x:-11,z:-8.5}],
+    [{x:-11,z:8.5},{x:11,z:8.5},{x:11,z:9},{x:-11,z:9}],
+    [{x:-11,z:-9},{x:-10.5,z:-9},{x:-10.5,z:9},{x:-11,z:9}],
+    [{x:10.5,z:-9},{x:11,z:-9},{x:11,z:9},{x:10.5,z:9}]
+  ];state.interiorColliders.forEach(poly=>{poly._bounds={minX:Math.min(...poly.map(p=>p.x)),maxX:Math.max(...poly.map(p=>p.x)),minZ:Math.min(...poly.map(p=>p.z)),maxZ:Math.max(...poly.map(p=>p.z))};});
+  state.player.position.set(0,0,5.8);state.playerMesh.position.copy(state.player.position);state.playerMesh.visible=true;setActorYaw(state.playerMesh,Math.PI);
+  showBusinessPanel(b);toast('Entered a generated interior. This layout is procedural, not a surveyed floor plan.');
+}
+function exitBusiness(){if(!state.insideBusiness)return;state.insideBusiness=null;state.interiorColliders=[];interiorRoot.visible=false;worldRoot.visible=true;satelliteRoot.visible=true;actorRoot.visible=true;for(const n of state.npcs)n.mesh.visible=true;for(const v of state.traffic)v.mesh.visible=true;for(const v of state.vehicles)v.mesh.visible=true;if(state.policeCar?.mesh)state.policeCar.mesh.visible=true;clearGroup(interiorRoot);if(state.exitPosition)state.player.position.copy(state.exitPosition);state.playerMesh.position.copy(state.player.position);$('businessPanel').classList.add('hidden');}
+function showBusinessPanel(b){const panel=$('businessPanel');panel.innerHTML=`<div class="businessType">${escapeHtml(b.type)}</div><h3>${escapeHtml(b.name)}</h3><p>Welcome in. This is a reusable, procedurally generated shop interior.</p><div class="itemRow"><div><strong>Snack</strong><div class="itemMeta">A small energy boost</div></div><button class="small" onclick="window.buyShopItem('snack',5)">$5</button></div><div class="itemRow"><div><strong>Streetwear top</strong><div class="itemMeta">Add a top to your wardrobe</div></div><button class="small" onclick="window.buyShopItem('top',80)">$80</button></div><div class="itemRow"><div><strong>Fresh haircut</strong><div class="itemMeta">Change your hair style</div></div><button class="small" onclick="window.buyShopItem('haircut',35)">$35</button></div><div class="itemRow"><div><strong>Vehicle service</strong><div class="itemMeta">Restore your active vehicle</div></div><button class="small" onclick="window.buyShopItem('repair',45)">$45</button></div><div class="actionRow"><button class="primary" id="leaveBusiness">Exit business</button></div>`;panel.classList.remove('hidden');$('leaveBusiness').onclick=exitBusiness;}
+function businessInteraction(){if(state.insideBusiness)return;if(collectNearbyPickup())return;let best=null,dist=13;for(const b of state.businesses){const d=Math.hypot(state.player.position.x-b.x,state.player.position.z-b.z);if(d<dist){dist=d;best=b;}}if(best){enterBusiness(best);state.data.stats.visits++;missionProgress('visit',1);for(const m of state.data.missions.filter(x=>x.locationGenerated&&!x.complete&&x.targetBusinessId===best.id))missionProgress(m.id,1);saveGame(true);}else toast('No nearby shop or pickup. Look for green business markers and glowing items.');}
+
+// -----------------------------------------------------------------------------
+// 9. ECONOMY, INVENTORY, PROPERTIES AND MISSIONS
+// -----------------------------------------------------------------------------
+function logTransaction(label,amount){state.data.transactions.unshift({label,amount,at:Date.now()});state.data.transactions=state.data.transactions.slice(0,20);}
+function purchase(cost,label,apply){cost=Math.max(0,Math.floor(cost));if(!state.data||state.data.cash<cost){toast('Not enough cash. Visit a bank or earn mission rewards.');return false;}state.data.cash-=cost;logTransaction(label,-cost);apply?.();saveGame(true);updateHUD();toast(`${label} · -${money(cost)}`);return true;}
+function buyShopItem(type,cost){const b=state.insideBusiness;
+  if(type==='snack'){if(purchase(cost,'Trail Snack',()=>{const item=state.data.inventory.find(i=>i.id==='snack');if(item)item.qty++;else state.data.inventory.push({id:'snack',name:'Trail Snack',qty:1,type:'consumable'});})){showBusinessPanel(b);}}
+  if(type==='top'){if(purchase(cost,'New streetwear top',()=>{state.data.inventory.push({id:'top-'+Date.now(),name:'Streetwear Top',qty:1,type:'clothing'});state.data.custom.top='#b8a2e8';applyCustomisation();})){showBusinessPanel(b);}}
+  if(type==='haircut'){if(purchase(cost,'Haircut',()=>{state.data.custom.hairStyle=state.data.custom.hairStyle==='short'?'curly':'short';state.data.custom.hair=state.data.custom.hair==='#2b201a'?'#805238':'#2b201a';applyCustomisation();})){showBusinessPanel(b);}}
+  if(type==='repair'){if(!state.activeVehicle&&!state.vehicles.length){toast('No vehicle to service.');return;}purchase(cost,'Vehicle service',()=>{const v=state.activeVehicle||state.vehicles[0];if(v)v.condition=100;});}
+}
+function buyVehicle(){const price=4500;if(state.data.cash+state.data.bank<price){toast('You need $4,500 across cash and bank.');return;}const fromBank=Math.min(state.data.bank,Math.max(0,price-state.data.cash));state.data.bank-=fromBank;state.data.cash-=price-fromBank;logTransaction('Compact vehicle',-price);const id='car-'+Date.now();state.data.vehicles.push({id,type:'compact',name:'City Compact',colour:'#e4a66b',condition:100});const mesh=makeCar('#e4a66b','compact');mesh.position.set(state.player.position.x+7,0,state.player.position.z+2);actorRoot.add(mesh);state.vehicles.push({id,type:'compact',name:'City Compact',colour:'#e4a66b',mesh,position:mesh.position,speed:0,yaw:0,playerOwned:true,condition:100});saveGame(true);updateHUD();toast('City Compact purchased.');}
+function buyProperty(){const cost=6500;if(state.data.cash+state.data.bank<cost){toast('You need $6,500 across cash and bank.');return;}const fromBank=Math.min(state.data.bank,Math.max(0,cost-state.data.cash));state.data.bank-=fromBank;state.data.cash-=cost-fromBank;logTransaction('Small garage property',-cost);state.data.properties.push({id:'garage-'+Date.now(),name:'Neighbourhood Garage',type:'garage'});saveGame(true);updateHUD();toast('Neighbourhood Garage purchased.');}
+function bankMove(amount){amount=Number(amount);if(amount>0){const n=Math.min(amount,state.data.cash);if(!n){toast('No cash available to deposit.');return;}state.data.cash-=n;state.data.bank+=n;logTransaction('Bank deposit',0);logTransaction('Cash transferred to bank',-n);}else{const n=Math.min(-amount,state.data.bank);if(!n){toast('Not enough in the bank.');return;}state.data.bank-=n;state.data.cash+=n;logTransaction('Bank withdrawal',n);}saveGame(true);closeModal();economyPanel();updateHUD();}
+function startArcadeChallenge(){if(state.insideBusiness){toast('Step outside to start the challenge.');return;}state.heat=3;state.heatTimer=15;toast('Arcade spotlight challenge started · stay in the open world for 45 seconds!',4200);closeModal();ensurePoliceChaser();}
+function ensurePoliceChaser(){if(state.policeCar||!state.player)return;const mesh=makeCar('#e8edf2','suv');mesh.position.set(state.player.position.x-24,0,state.player.position.z-24);actorRoot.add(mesh);state.policeCar={mesh,speed:7};}
+function cycleWeather(){const choices=['clear','cloudy','rain','fog'];const i=choices.indexOf(state.weather);setWeather(choices[(i+1)%choices.length]);}
+function missionProgress(id,amount){const m=state.data?.missions?.find(x=>x.id===id&&!x.complete);if(!m)return;m.progress=Math.min(m.goal,m.progress+amount);if(m.progress>=m.goal){m.complete=true;state.data.cash+=m.reward;logTransaction('Mission reward: '+m.title,m.reward);toast(`Mission complete: ${m.title} · +${money(m.reward)}`,4000);saveGame(true);setMissionWaypoint();}updateHUD();}
+function inventoryPanel(){const items=state.data.inventory||[];const body=items.length?items.map((it,i)=>`<div class="itemRow"><div><strong>${escapeHtml(it.name)}</strong><div class="itemMeta">${escapeHtml(it.type)} · quantity ${it.qty}</div></div>${it.type==='consumable'||it.type==='gadget'?`<button class="small" onclick="window.useItem(${i})">${it.type==='gadget'?'Activate':'Use'}</button>`:'<span class="tag">Owned</span>'}</div>`).join(''):'<p>Your inventory is empty. Visit a shop to pick something up.</p>';
+  openModal('Inventory',body+`<p class="muted">Items and quantities are saved with your player.</p>`,'<button id="inventoryDone" class="primary">Done</button>');$('inventoryDone').onclick=closeModal;}
+function useItem(i){const item=state.data.inventory[i];if(!item||!['consumable','gadget'].includes(item.type))return;if(item.id==='snack'){state.data.health=Math.min(100,state.data.health+15);toast('Snack used · condition restored.');}else if(item.type==='gadget'){showGadgetPulse();toast(`${item.name} activated · cosmetic arcade effect only.`);}item.qty--;if(item.qty<=0)state.data.inventory.splice(i,1);saveGame(true);closeModal();inventoryPanel();updateHUD();}
+function missionsPanel(){const body=state.data.missions.map(m=>`<div class="itemRow"><div><strong>${escapeHtml(m.title)}</strong><div class="itemMeta">${escapeHtml(m.description)}</div><div class="bar" style="width:min(240px,50vw)"><i style="width:${Math.min(100,m.progress/m.goal*100)}%;background:${m.complete?'#b8f35b':'#69d9c5'}"></i></div></div><div style="text-align:right"><strong>${m.complete?'DONE':Math.floor(m.progress)+' / '+m.goal}</strong><div class="itemMeta">${money(m.reward)}</div></div></div>`).join('');openModal('Missions',body||'<p>No missions are available.</p>','<button class="primary" id="missionsDone">Close</button>');$('missionsDone').onclick=closeModal;}
+function economyPanel(){const tx=state.data.transactions||[];const body=`<div class="listGrid"><div class="infoTile"><strong>${money(state.data.cash)}</strong><span>Cash</span></div><div class="infoTile"><strong>${money(state.data.bank)}</strong><span>Bank</span></div></div><div class="actionRow"><button class="small" onclick="window.bankMove(500)">Deposit $500</button><button class="small" onclick="window.bankMove(-500)">Withdraw $500</button><button class="small" onclick="window.bankMove(-1000)">Withdraw $1,000</button></div><p>Recent transactions</p>${tx.length?tx.slice(0,8).map(t=>`<div class="itemRow"><span>${escapeHtml(t.label)}</span><strong style="color:${t.amount>=0?'#b8f35b':'#ffb5b8'}">${t.amount>=0?'+':''}${money(t.amount)}</strong></div>`).join(''):'<p class="muted">No transactions yet.</p>'}`;openModal('Wallet & bank',body,'<button class="primary" id="walletDone">Done</button>');$('walletDone').onclick=closeModal;}
+function phonePanel(){const body=`<div class="listGrid"><div class="infoTile"><strong>Wallet</strong><span>Cash, bank and transaction history</span><button class="small" style="margin-top:9px" onclick="window.openEconomy()">Open</button></div><div class="infoTile"><strong>Missions</strong><span>Track neighbourhood challenges</span><button class="small" style="margin-top:9px" onclick="window.openMissions()">Open</button></div><div class="infoTile"><strong>Vehicle market</strong><span>Purchase a city compact</span><button class="small" style="margin-top:9px" onclick="window.purchaseCar()">Buy · $4,500</button></div><div class="infoTile"><strong>Property</strong><span>Small garage listing</span><button class="small" style="margin-top:9px" onclick="window.purchaseProperty()">Buy · $6,500</button></div><div class="infoTile"><strong>Arcade spotlight</strong><span>Optional fictional 45-second pursuit challenge</span><button class="small" style="margin-top:9px" onclick="window.startArcadeChallenge()">Start</button></div><div class="infoTile"><strong>Weather</strong><span>Change the local atmosphere</span><button class="small" style="margin-top:9px" onclick="window.cycleWeather()">Change</button></div></div><p class="muted">Properties are profile inventory only; a full enterable property system is not included yet.</p>`;openModal('Phone',body,'<button class="primary" id="phoneDone">Close</button>');$('phoneDone').onclick=closeModal;}
+
+// -----------------------------------------------------------------------------
+// 10. CHARACTER, SETTINGS, MAP, HUD AND MAIN MENU
+// -----------------------------------------------------------------------------
+function customPanel(fromMenu=false){if(!state.data)state.data=DEFAULT_SAVE();const c=state.data.custom;const body=`<p>Choose a look for your character. Changes preview when applied.</p><div class="formGrid"><div class="field"><label>Skin tone</label><select id="skinPick"><option value="#c58b65">Warm tan</option><option value="#91654b">Deep brown</option><option value="#e6c4a4">Light</option><option value="#d9aa82">Medium</option></select></div><div class="field"><label>Hair colour</label><select id="hairPick"><option value="#2b201a">Dark brown</option><option value="#805238">Chestnut</option><option value="#d2b36b">Blonde</option><option value="#20262d">Black</option></select></div><div class="field"><label>Hair style</label><select id="stylePick"><option value="short">Short</option><option value="curly">Curly</option><option value="long">Long</option></select></div><div class="field"><label>Top</label><select id="topPick"><option value="#386b91">Blue</option><option value="#b8a2e8">Lavender</option><option value="#d16f62">Coral</option><option value="#4f876b">Green</option><option value="#222a35">Charcoal</option></select></div><div class="field"><label>Trousers</label><select id="bottomPick"><option value="#26364a">Navy</option><option value="#6b5945">Brown</option><option value="#383b43">Charcoal</option><option value="#70806b">Olive</option></select></div><div class="field"><label>Shoes</label><select id="shoePick"><option value="#e4e7e8">White</option><option value="#20252b">Black</option><option value="#bf765d">Rust</option></select></div></div>`;
+  const buttons=fromMenu?'<button class="primary" id="customNext">Choose starting location →</button>':'<button class="primary" id="customApply">Apply changes</button>';
+  openModal('Character studio',body,buttons);
+  $('skinPick').value=c.skin;$('hairPick').value=c.hair;$('stylePick').value=c.hairStyle;$('topPick').value=c.top;$('bottomPick').value=c.bottom;$('shoePick').value=c.shoes;
+  const apply=()=>{Object.assign(state.data.custom,{skin:$('skinPick').value,hair:$('hairPick').value,hairStyle:$('stylePick').value,top:$('topPick').value,bottom:$('bottomPick').value,shoes:$('shoePick').value});if(state.inGame)applyCustomisation();saveGame(true);};
+  if(fromMenu)$('customNext').onclick=()=>{apply();closeModal();openMapPicker('start');};else $('customApply').onclick=()=>{apply();closeModal();toast('Character updated.');};
+}
+function creditsPanel(){const body=`<p><strong>GTA EARTH</strong> is a browser-based prototype using open geographic data and procedural game content.</p><div class="itemRow"><span>3D rendering</span><span class="tag">Three.js</span></div><div class="itemRow"><span>Map display</span><span class="tag">Leaflet</span></div><div class="itemRow"><span>Satellite imagery</span><span class="tag">Esri / Maxar / Earthstar</span></div><div class="itemRow"><span>Geographic data</span><span class="tag">© OpenStreetMap contributors</span></div><div class="itemRow"><span>Geocoding</span><span class="tag">Nominatim</span></div><div class="itemRow"><span>Map feature data</span><span class="tag">Overpass API</span></div><div class="itemRow"><span>Accounts and saves</span><span class="tag">Firebase</span></div><p class="muted">OpenStreetMap data is available under the Open Database License (ODbL). Public community endpoints are best-effort and may rate-limit requests.</p>`;openModal('Credits',body,'<button class="primary" id="creditsDone">Close</button>');$('creditsDone').onclick=closeModal;}
+function settingsPanel(){const body=`<div class="field"><label>Graphics quality</label><select id="graphicsPick"><option value="low">Low · faster</option><option value="medium">Medium</option><option value="high">High</option></select></div><div class="field"><label>Camera zoom</label><input id="zoomPick" type="range" min="0.75" max="1.45" step="0.05" value="${state.settings.zoom}"></div><div class="field"><label>Audio volume</label><input id="audioPick" type="range" min="0" max="1" step="0.05" value="${state.settings.audio}"></div><div class="field"><label>Music volume</label><input id="musicPick" type="range" min="0" max="1" step="0.05" value="${state.settings.music}"></div><div class="notice">Audio uses generated browser tones. No external music or sound files are bundled.</div>`;openModal('Settings',body,'<button class="primary" id="saveSettings">Save settings</button>');$('graphicsPick').value=state.settings.graphics;$('saveSettings').onclick=()=>{state.settings={graphics:$('graphicsPick').value,zoom:Number($('zoomPick').value),audio:Number($('audioPick').value),music:Number($('musicPick').value)};renderer.shadowMap.enabled=state.settings.graphics!=='low';renderer.setPixelRatio(Math.min(devicePixelRatio||1,state.settings.graphics==='high'?2:1.4));if(state.data)state.data.settings={...state.settings};saveGame(true);closeModal();toast('Settings saved.');};}
+function openMapPicker(mode='start'){
+  state.mapMode=mode;const mapPos=state.insideBusiness&&state.exitPosition?state.exitPosition:state.player?.position;const current=mode==='world'&&mapPos?worldToGeo(mapPos.x,mapPos.z):state.selectedLocation;
+  const body=`<p>${mode==='start'?'Search for a city, suburb, street or address, or click anywhere on the map to place your start marker.':'Select a new waypoint on the map. Your current position will not change.'}</p><div class="mapSearch"><input id="placeSearch" placeholder="Search a place (manual search; no autocomplete)"><button id="searchPlace">Search</button></div><div id="searchResults" class="searchResults"></div><div id="mapCanvas"></div><div class="mapNote" id="selectedCoords">Selected: ${current.lat.toFixed(5)}, ${current.lon.toFixed(5)}</div><div class="mapNote">Satellite tiles © Esri, Maxar and Earthstar Geographics. Street, building and business features use OpenStreetMap data.</div>`;
+  openModal(mode==='start'?'Choose your starting location':'World map',body,'<button id="cancelMap">Cancel</button><button class="primary" id="confirmMap">'+(mode==='start'?'Confirm location →':'Set waypoint')+'</button>',true);
+  $('cancelMap').onclick=closeModal;$('confirmMap').onclick=()=>{const loc=state.mapPicked||current;if(mode==='start'){state.selectedLocation={lat:loc.lat,lon:loc.lon,label:loc.label||`${loc.lat.toFixed(4)}, ${loc.lon.toFixed(4)}`};closeModal();beginNewGame();}else{closeModal();state.waypoint=geoToWorld(loc.lat,loc.lon);toast('Waypoint set. Follow the minimap marker.');}};
+  setTimeout(()=>{
+    if(!window.L){
+      $('mapCanvas').innerHTML=`<div style="padding:16px;color:#1c2a30;font:13px system-ui"><strong>Interactive map library did not load.</strong><p>You can still choose coordinates manually or use place search above.</p><div style="display:flex;gap:8px"><input id="manualLat" type="number" step="any" min="-90" max="90" value="${current.lat}" placeholder="Latitude" style="width:50%;padding:9px"><input id="manualLon" type="number" step="any" min="-180" max="180" value="${current.lon}" placeholder="Longitude" style="width:50%;padding:9px"></div><button id="manualCoordBtn" style="margin-top:10px">Use coordinates</button></div>`;
+      $('manualCoordBtn').onclick=()=>{const lat=Number($('manualLat').value),lon=Number($('manualLon').value);if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){toast('Enter valid latitude and longitude.');return;}state.mapPicked={lat,lon,label:''};$('selectedCoords').textContent=`Selected: ${lat.toFixed(5)}, ${lon.toFixed(5)}`;};
+      $('searchPlace').onclick=async()=>{const q=$('placeSearch').value.trim();if(!q)return;const wait=1000-(Date.now()-state.lastSearchAt);if(wait>0)await new Promise(r=>setTimeout(r,wait));state.lastSearchAt=Date.now();$('searchPlace').disabled=true;$('searchPlace').textContent='Searching…';try{const res=await fetch(CONFIG.nominatim+'/search?format=jsonv2&limit=5&q='+encodeURIComponent(q));if(!res.ok)throw new Error('Search unavailable');const items=await res.json();$('searchResults').innerHTML='';if(!items.length)$('searchResults').textContent='No places found.';items.forEach(item=>{const btn=document.createElement('button');btn.textContent=item.display_name.split(',').slice(0,4).join(',');btn.onclick=()=>{const lat=Number(item.lat),lon=Number(item.lon);state.mapPicked={lat,lon,label:item.display_name};$('manualLat').value=lat;$('manualLon').value=lon;$('selectedCoords').textContent=`Selected: ${lat.toFixed(5)}, ${lon.toFixed(5)} · ${item.display_name}`;};$('searchResults').appendChild(btn);});}catch(e){$('searchResults').textContent='Place search unavailable. Enter coordinates manually.';}finally{$('searchPlace').disabled=false;$('searchPlace').textContent='Search';}};
+      $('placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('searchPlace').click();});
+      return;
+    }
+    if(state.map){state.map.remove();state.map=null;}
+    state.map=L.map('mapCanvas',{zoomControl:true}).setView([current.lat,current.lon],13);
+    L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community'}).addTo(state.map);
+    state.mapPicked={lat:current.lat,lon:current.lon,label:current.label||''};
+    state.mapMarker=L.marker([current.lat,current.lon],{draggable:true}).addTo(state.map);
+    const setPick=(lat,lon,label='')=>{state.mapPicked={lat,lon,label};state.mapMarker.setLatLng([lat,lon]);$('selectedCoords').textContent=`Selected: ${lat.toFixed(5)}, ${lon.toFixed(5)}${label?' · '+label:''}`;};
+    state.map.on('click',e=>setPick(e.latlng.lat,e.latlng.lng,''));state.mapMarker.on('dragend',e=>{const p=e.target.getLatLng();setPick(p.lat,p.lng,'');});
+    $('searchPlace').onclick=async()=>{const q=$('placeSearch').value.trim();if(!q)return;const wait=1000-(Date.now()-state.lastSearchAt);if(wait>0)await new Promise(r=>setTimeout(r,wait));state.lastSearchAt=Date.now();$('searchPlace').disabled=true;$('searchPlace').textContent='Searching…';try{const url=CONFIG.nominatim+'/search?format=jsonv2&limit=5&q='+encodeURIComponent(q);const res=await fetch(url);if(!res.ok)throw new Error('Search service unavailable');const results=await res.json();$('searchResults').innerHTML='';if(!results.length){$('searchResults').textContent='No places found.';}else results.forEach(item=>{const btn=document.createElement('button');btn.textContent=item.display_name.split(',').slice(0,4).join(',');btn.onclick=()=>{const lat=Number(item.lat),lon=Number(item.lon);if(window.L&&state.map){setPick(lat,lon,item.display_name);state.map.setView([lat,lon],15);}else{state.mapPicked={lat,lon,label:item.display_name};$('selectedCoords').textContent=`Selected: ${lat.toFixed(5)}, ${lon.toFixed(5)} · ${item.display_name}`;}};$('searchResults').appendChild(btn);});}catch(e){$('searchResults').textContent='Could not search right now. You can still click the map.';}finally{$('searchPlace').disabled=false;$('searchPlace').textContent='Search';}};
+    $('placeSearch').addEventListener('keydown',e=>{if(e.key==='Enter')$('searchPlace').click();});state.map.invalidateSize();
+  },150);
+}
+function updateHUD(){if(!state.data)return;$('cashText').textContent=money(state.data.cash);$('bankText').textContent='BANK '+money(state.data.bank);const gps=state.player?worldToGeo(state.player.position.x,state.player.position.z):null;$('locationText').textContent=state.currentLocation+(gps?` · ${gps.lat.toFixed(4)}, ${gps.lon.toFixed(4)}`:'');$('healthText').textContent=Math.round(state.data.health)+'%';$('healthBar').style.width=state.data.health+'%';$('wantedStars').textContent='★'.repeat(state.heat)+'☆'.repeat(5-state.heat);$('wantedStars').className=state.heat?'lit':'';const m=state.data.missions.find(x=>!x.complete&&x.locationGenerated)||state.data.missions.find(x=>!x.complete);let mission=m?`${m.title}: ${Math.floor(m.progress)} / ${m.goal}`:'All local missions complete. Explore!';if(m?.locationGenerated&&state.player){const p=geoToWorld(m.targetLat,m.targetLon);mission+=` · ${Math.round(distance2(p,state.player.position))}m to ${m.targetName}`;}$('missionHint').textContent=mission;
+  if(state.player){let prompt='WASD move · SHIFT run · E interact · F enter/take car · I inventory · M map · TAB phone';const nearPickup=state.pickups.find(q=>distance2(state.player.position,q.mesh.position)<4.2);const nearBusiness=state.businesses.find(b=>distance2(state.player.position,b)<13);const nearCar=nearestVehicle(7);if(nearPickup)prompt=`E · Collect ${nearPickup.type.name}`;else if(nearBusiness)prompt=`E · Enter ${nearBusiness.name}`;else if(nearCar)prompt=`F · Enter / take ${nearCar.name||'nearby vehicle'}`;$('helpLine').textContent=prompt;}
+}
+function drawMiniMap(){const c=$('miniMap'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#26362e';ctx.fillRect(0,0,c.width,c.height);if(!state.player)return;const scale=.55,ox=c.width/2,oy=c.height/2;ctx.lineCap='round';for(const r of state.roads){ctx.beginPath();r.points.forEach((p,i)=>{const x=ox+(p.x-state.player.position.x)*scale,y=oy+(p.z-state.player.position.z)*scale;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.strokeStyle=r.kind==='footway'?'#9aa395':'#67737a';ctx.lineWidth=Math.max(1,r.width*scale*.55);ctx.stroke();}for(const b of state.businesses){const x=ox+(b.x-state.player.position.x)*scale,y=oy+(b.z-state.player.position.z)*scale;if(x>0&&x<c.width&&y>0&&y<c.height){ctx.fillStyle='#b8f35b';ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();}}for(const q of state.pickups){const x=ox+(q.mesh.position.x-state.player.position.x)*scale,y=oy+(q.mesh.position.z-state.player.position.z)*scale;if(x>0&&x<c.width&&y>0&&y<c.height){ctx.fillStyle='#e78aff';ctx.beginPath();ctx.arc(x,y,2.5,0,Math.PI*2);ctx.fill();}}if(state.waypoint){ctx.fillStyle='#70d8ff';ctx.beginPath();ctx.arc(ox+(state.waypoint.x-state.player.position.x)*scale,oy+(state.waypoint.z-state.player.position.z)*scale,5,0,Math.PI*2);ctx.fill();}ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ox,oy,5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#15202b';ctx.lineWidth=2;ctx.stroke();}
+
+// -----------------------------------------------------------------------------
+// 11. DAY/NIGHT, WEATHER AND PROCEDURAL AUDIO
+// -----------------------------------------------------------------------------
+let audioCtx=null,lastAudioAt=0,musicOsc=null,musicOsc2=null,musicGain=null,engineOsc=null,engineGain=null;
+function ensureAudio(){
+  if(audioCtx)return;
+  try{
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    musicGain=audioCtx.createGain();musicGain.gain.value=0;musicGain.connect(audioCtx.destination);
+    musicOsc=audioCtx.createOscillator();musicOsc.type='sine';musicOsc.frequency.value=55;musicOsc.connect(musicGain);musicOsc.start();
+    musicOsc2=audioCtx.createOscillator();musicOsc2.type='triangle';musicOsc2.frequency.value=82.4;const g2=audioCtx.createGain();g2.gain.value=.35;musicOsc2.connect(g2);g2.connect(musicGain);musicOsc2.start();
+    engineGain=audioCtx.createGain();engineGain.gain.value=0;engineGain.connect(audioCtx.destination);
+    engineOsc=audioCtx.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=65;engineOsc.connect(engineGain);engineOsc.start();
+  }catch(e){console.warn('Audio unavailable',e);}
+}
+function playTone(freq=440,duration=.06){if(!state.settings.audio)return;try{ensureAudio();if(!audioCtx)return;audioCtx.resume();const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.frequency.value=freq;osc.type='sine';gain.gain.value=state.settings.audio*.035;osc.connect(gain);gain.connect(audioCtx.destination);osc.start();gain.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);osc.stop(audioCtx.currentTime+duration);}catch(e){}}
+function updateAudio(){if(!audioCtx||audioCtx.state!=='running')return;const now=audioCtx.currentTime;musicGain.gain.setTargetAtTime(state.settings.music*.006,now,.3);const driving=state.activeVehicle?Math.abs(state.activeVehicle.speed):0;engineGain.gain.setTargetAtTime(driving>.3?state.settings.audio*.012:0,now,.12);engineOsc.frequency.setTargetAtTime(55+driving*5,now,.08);}
+document.addEventListener('pointerdown',()=>{ensureAudio();audioCtx?.resume?.();},{once:true});
+function updateEnvironment(dt){state.dayTime=(state.dayTime+dt/3600)%1;const sunHeight=Math.sin(state.dayTime*Math.PI*2-Math.PI/2);const daylight=THREE.MathUtils.clamp((sunHeight+.12)*1.35,0.12,1);const cloudFactor=state.weather==='cloudy'?.72:1;sun.intensity=(.22+daylight*1.3)*cloudFactor;hemi.intensity=(.35+daylight*.95)*cloudFactor;sun.position.set(-70,40+sunHeight*85,45);const night=new THREE.Color(0x101b31),day=new THREE.Color(state.weather==='cloudy'?0x778a91:0x9bb5b4);const sky=night.clone().lerp(day,daylight);scene.background=sky;scene.fog.color.copy(sky);scene.fog.near=state.weather==='fog'?28:150;scene.fog.far=state.weather==='fog'?210:(state.settings.graphics==='low'?550:900);}
+const rainPositions=new Float32Array(450*3);for(let i=0;i<450;i++){rainPositions[i*3]=(Math.random()-.5)*90;rainPositions[i*3+1]=Math.random()*35;rainPositions[i*3+2]=(Math.random()-.5)*90;}
+const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xaac9df,size:.09,transparent:true,opacity:.6}));rainRoot.add(rain);rain.visible=false;
+function setWeather(w){state.weather=w;rain.visible=w==='rain';toast('Weather: '+w);}
+function updateWeather(dt){if(state.weather==='rain'){const a=rain.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*24;if(y<0){y=28+Math.random()*8;a.setX(i,(Math.random()-.5)*90);a.setZ(i,(Math.random()-.5)*90);}a.setY(i,y);}a.needsUpdate=true;}}
+
+// -----------------------------------------------------------------------------
+// 12. NEW GAME / CONTINUE / GAME INITIALISATION
+// -----------------------------------------------------------------------------
+function startNewGame(){state.data=DEFAULT_SAVE();state.customMode='new';customPanel(true);}
+async function beginNewGame(){const loc=state.selectedLocation;state.data.lat=loc.lat;state.data.lon=loc.lon;state.data.locationLabel=loc.label;state.currentLocation=loc.label;await startGame(loc.lat,loc.lon,true);}
+async function continueGame(){setLoading(true,'Loading saved game','Checking cloud and local saves…');const data=await loadGameData();if(!data){setLoading(false);toast('No saved game found. Choose New Game first.');return;}state.data={...DEFAULT_SAVE(),...data,custom:{...DEFAULT_SAVE().custom,...(data.custom||{})},settings:{...state.settings,...(data.settings||{})}};state.settings={...state.settings,...(data.settings||{})};state.currentLocation=data.locationLabel||'Saved location';await startGame(Number(data.lat)||CONFIG.startingLocation.lat,Number(data.lon)||CONFIG.startingLocation.lon,false);}
+async function startGame(lat,lon,isNew){state.inGame=false;state.paused=true;$('mainMenu').classList.add('hidden');$('hud').classList.remove('hidden');$('businessPanel').classList.add('hidden');state.insideBusiness=null;state.activeVehicle=null;for(const v of state.vehicles)if(v.mesh)actorRoot.remove(v.mesh);state.vehicles=[];if(state.policeCar?.mesh)actorRoot.remove(state.policeCar.mesh);state.policeCar=null;state.waypoint=null;state.data.lat=lat;state.data.lon=lon;state.currentLocation=state.data.locationLabel||state.currentLocation;
+  await loadWorldAt(lat,lon,true);createPlayerAt(lat,lon);state.inGame=true;state.paused=false;spawnAmbientActors();worldRoot.visible=true;satelliteRoot.visible=true;actorRoot.visible=true;interiorRoot.visible=false;spawnPlayerVehicle();updateHUD();state.lastFrame=performance.now();saveGame(true);playTone(560,.12);toast(isNew?'Welcome to GTA Earth. Your local world is ready.':'Save loaded. Welcome back.');}
+function returnToMenu(){if(state.inGame)saveGame(true);state.inGame=false;state.paused=true;$('hud').classList.add('hidden');$('mainMenu').classList.remove('hidden');$('businessPanel').classList.add('hidden');closeModal();exitBusiness();}
+
+// -----------------------------------------------------------------------------
+// 13. INPUT + INTERACTION + GAME LOOP
+// -----------------------------------------------------------------------------
+function setPaused(value){state.paused=value;}
+function openPause(){if(!state.inGame)return;setPaused(true);const body=`<p>Take a breather. Your progress autosaves periodically and after important actions.</p><div class="listGrid"><div class="infoTile"><strong>Resume</strong><span>Back to the world</span></div><div class="infoTile"><strong>Save game</strong><span>Sync your current progress</span></div><div class="infoTile"><strong>Settings</strong><span>Adjust performance and camera</span></div><div class="infoTile"><strong>Main menu</strong><span>Return to the title screen</span></div></div>`;openModal('Paused',body,'<button id="resumeBtn">Resume</button><button id="saveBtn">Save now</button><button id="pauseSettings">Settings</button><button class="danger" id="quitBtn">Main menu</button>');$('resumeBtn').onclick=()=>{closeModal();setPaused(false);};$('saveBtn').onclick=()=>saveGame();$('pauseSettings').onclick=settingsPanel;$('quitBtn').onclick=returnToMenu;}
+function openCharacterFromGame(){customPanel(false);}
+function onKeyDown(e){if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();state.key[e.code]=true;if(e.repeat)return;
+  if(e.code==='Escape'){if(!$('modalShade').classList.contains('hidden'))closeModal();else if(state.inGame)openPause();return;}
+  if(!state.inGame||state.paused||state.panelOpen)return;
+  if(e.code==='KeyE')businessInteraction();
+  if(e.code==='KeyF')enterExitVehicle();
+  if(e.code==='KeyI')inventoryPanel();
+  if(e.code==='KeyM')openMapPicker('world');
+  if(e.code==='KeyC')openCharacterFromGame();
+  if(e.code==='Tab'){e.preventDefault();phonePanel();}
+}
+function onKeyUp(e){state.key[e.code]=false;}
+window.addEventListener('keydown',onKeyDown);window.addEventListener('keyup',onKeyUp);window.addEventListener('blur',()=>{state.key={};});
+$('mobileInteract').onclick=businessInteraction;$('mobileVehicle').onclick=enterExitVehicle;$('mobileSprint').onpointerdown=()=>state.mobileSprint=true;$('mobileSprint').onpointerup=()=>state.mobileSprint=false;$('mobileSprint').onpointerleave=()=>state.mobileSprint=false;
+$('newGameBtn').onclick=startNewGame;$('continueBtn').onclick=continueGame;$('characterBtn').onclick=()=>{if(!state.data)state.data=DEFAULT_SAVE();customPanel(false);};$('settingsBtn').onclick=settingsPanel;$('accountBtn').onclick=accountPanel;$('creditsBtn').onclick=creditsPanel;$('phoneBtn').onclick=phonePanel;$('pauseBtn').onclick=openPause;
+function gameUpdate(dt,t){if(!state.inGame||state.paused||state.panelOpen)return;
+  updateEnvironment(dt);updateWeather(dt);updateAmbient(dt,t);updateAudio();
+  const p=state.player,wasDriving=!!state.activeVehicle;
+  if(wasDriving){updateVehicle(state.activeVehicle,dt);p.lastPosition.copy(p.position);}
+  else if(!state.insideBusiness){let dx=(state.key.KeyD||state.key.ArrowRight?1:0)-(state.key.KeyA||state.key.ArrowLeft?1:0);let dz=(state.key.KeyS||state.key.ArrowDown?1:0)-(state.key.KeyW||state.key.ArrowUp?1:0);const len=Math.hypot(dx,dz);if(len){dx/=len;dz/=len;const sprint=state.key.ShiftLeft||state.key.ShiftRight||state.mobileSprint;const speed=sprint?8.3:5.1;const nx=p.position.x+dx*speed*dt,nz=p.position.z+dz*speed*dt;const fx=resolveCircle(nx,p.position.z,.48),fz=resolveCircle(fx.x,nz,.48);p.position.set(fx.x,0,fz.z);p.yaw=Math.atan2(dx,-dz);const moved=distance2({x:p.position.x,z:p.position.z},{x:p.lastPosition.x,z:p.lastPosition.z});state.worldDistance+=moved;state.data.stats.distance+=moved;missionProgress('explore',moved);p.lastPosition.copy(p.position);setActorYaw(state.playerMesh,p.yaw);animateCharacter(state.playerMesh,true,t);if(t-lastAudioAt>.48){playTone(105,.035);lastAudioAt=t;}}else animateCharacter(state.playerMesh,false,t);
+  }
+  if(state.insideBusiness){let dx=(state.key.KeyD?1:0)-(state.key.KeyA?1:0),dz=(state.key.KeyS?1:0)-(state.key.KeyW?1:0);const l=Math.hypot(dx,dz);if(l){dx/=l;dz/=l;const f=resolveCircle(p.position.x+dx*4*dt,p.position.z,.5),g=resolveCircle(f.x,p.position.z+dz*4*dt,.5);p.position.set(f.x,0,g.z);setActorYaw(state.playerMesh,Math.atan2(dx,-dz));animateCharacter(state.playerMesh,true,t);}else animateCharacter(state.playerMesh,false,t);}
+  // The collision body is state.player.position. Keep the visible 2D sprite
+  // anchored to that exact position rather than letting it drift independently.
+  if(state.playerMesh)state.playerMesh.position.set(p.position.x,0,p.position.z);
+  const target=state.activeVehicle?state.activeVehicle.mesh.position:p.position;updateCamera(target,dt);
+  if(!state.insideBusiness){const geo=worldToGeo(p.position.x,p.position.z);const movedFromOrigin=Math.hypot((geo.lon-state.worldOrigin.lon)*111320*Math.cos(state.worldOrigin.lat*Math.PI/180),(geo.lat-state.worldOrigin.lat)*111320);if(movedFromOrigin>CONFIG.chunkRefreshMetres&&performance.now()-state.lastChunkAt>12000){state.currentGeoBeforeRefresh=geo;loadWorldAt(geo.lat,geo.lon,false).then(()=>{if(state.playerMesh)state.playerMesh.position.copy(state.player.position);});}}
+  if(state.heat>0&&Math.random()<dt*.01)playTone(180,.04);
+  if(performance.now()-state.lastSaveAt>CONFIG.autosaveMs)saveGame(true);
+  if(t-state.lastHud>250){updateHUD();drawMiniMap();state.lastHud=t;}
+}
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,Math.max(0,(now-(state.lastFrame||now))/1000));state.lastFrame=now;state.clock=now/1000;gameUpdate(dt,state.clock);renderer.render(scene,camera);}
+requestAnimationFrame(animate);
+
+// -----------------------------------------------------------------------------
+// 14. GLOBAL UI ACTIONS + STARTUP
+// -----------------------------------------------------------------------------
+window.buyShopItem=buyShopItem;window.useItem=useItem;window.openEconomy=economyPanel;window.openMissions=missionsPanel;window.purchaseCar=buyVehicle;window.purchaseProperty=buyProperty;window.bankMove=bankMove;window.startArcadeChallenge=startArcadeChallenge;window.cycleWeather=cycleWeather;window.openMap=()=>openMapPicker('world');window.openInventory=inventoryPanel;
+window.addEventListener('beforeunload',()=>{try{const data=serialiseSave();if(data)localStorage.setItem('gtaEarthSaveV1',JSON.stringify(data));}catch(e){}});
+// Offline mode is automatic when no account is signed in. The start flow never requires auth.
+if(!firebaseReady)toast('Firebase unavailable. Offline saves are enabled.',4200);
+updateAccountUI();
+</script>
+</body>
+</html>
